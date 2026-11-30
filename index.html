@@ -61,6 +61,11 @@ tr:first-child td{border-top:0}td.k{color:var(--mute);font-size:12px}.num{text-a
  <div class="card"><h2>Planes in the air by region</h2><div class="note">Hourly count OpenSky can see. Compare a region with itself.</div><div class="fig" id="cFl"></div><div class="keys" id="kFl"></div></div>
  <div class="card"><h2>Ships stopped at watched ports</h2><div class="note">Anchored or waiting ships each hour, a congestion sign.</div><div class="fig" id="cSh"></div><div class="keys" id="kSh"></div></div>
  <div class="card"><h2>Paper accounts</h2><div class="note">Virtual 10,000 each. Both trend rules failed their tests.</div><div class="fig" id="cPa"></div><div class="keys" id="kPa"></div></div>
+
+ <div class="card w6"><h2>Memecoin bot, real-quote copies</h2><div class="note" id="mmn">Daily average result of copies priced with real quotes, after 2.4% costs.</div><div class="fig" id="cMm"></div><div class="keys" id="kMm"></div></div>
+ <div class="card w6"><h2>Crypto paper trend lines</h2><div class="note">BTC and ETH trend rules running forward on paper since 17 Nov.</div><div class="fig" id="cCr"></div><div class="keys" id="kCr"></div></div>
+ <div class="card w8"><h2>Hyperliquid wallet copies</h2><div class="note" id="hln">Forward paper copies of 12 wallets plus 0xbbcb0c. Positions counts separate trades; profit includes still-open trades.</div><div class="scroll"><table id="hl"></table></div></div>
+ <div class="card"><h2>HLP vault, the bar to beat</h2><div class="note">Hyperliquid's own market-making vault, all-time profit.</div><div class="fig" id="cHlp"></div><div class="keys" id="kHlp"></div></div>
  <div class="card w8"><h2>Latest headlines</h2><div class="note" id="nn">Fed, ECB, Bank of England, BBC, CNBC, CoinDesk.</div><div class="list"><table class="news" id="news"></table></div></div>
  <div class="card"><h2>Coming up</h2><div class="note">US data releases (08:30 New York) and Binance listings.</div><table id="up"></table></div>
  <div class="card w6"><h2>Running lines and collectors</h2><div class="scroll"><table id="lines"></table></div></div>
@@ -115,12 +120,19 @@ async function load(){
   const ss=D.ship_series||[],sr=[...new Set(ss.map(r=>r[1]))].filter(r=>ss.some(x=>x[1]==r&&x[2]>0)),st=[...new Set(ss.map(r=>r[0]))].sort((a,b)=>a-b),sm={};ss.forEach(r=>sm[r[0]+r[1]]=r[3]);
   lchart($("cSh"),"kSh",sr.map(g=>st.map(t=>sm[t+g]??null)),sr.map(g=>NAMES[g]||g));
   lchart($("cPa"),"kPa",[1,2,3,4,5].map(c=>hist.map(r=>r[c])),["Stocks trend","Forex trend","SPY buy and hold","Do-nothing mix","Vol-target mix"]);
+  const md=D.meme_days||[];lchart($("cMm"),"kMm",[md.map(r=>r[2]*100)],["Average result per copy, %"]);
+  const ma=D.meme_all||{};if(ma.n)$("mmn").textContent=`${ma.n.toLocaleString("en")} real-quote copies so far, average ${(ma.mean*100).toFixed(1)}% each, ${(ma.win_share*100).toFixed(0)}% winners. Daily average below (last 30 days).`;
+  const cp=D.crypto_paper||{},ck=Object.keys(cp);lchart($("cCr"),"kCr",ck.map(k=>cp[k].map(r=>r[1]*100)),ck.map(k=>k+" (%)"));
+  if(ck.length&&ck.every(k=>cp[k].every(r=>!r[1])))$("cCr").insertAdjacentHTML("beforebegin",'<div class="note" style="color:var(--ink2)">All four lines have sat in cash since the start, because BTC and ETH are below their trend lines. Flat is correct here.</div>');
+  const hp=D.hlp||[];lchart($("cHlp"),"kHlp",[hp.map(r=>r[2]/1e6)],["All-time profit, $ millions"]);
  }
  $("nn").textContent=`${(D.news_count||0).toLocaleString("en")} saved. Later lined up with 1 minute FX prices around releases.`;
  $("news").innerHTML=news.map(n=>`<tr><td class="m">${esc(ago(n[2]))}</td><td class="m">${esc(n[0])}</td><td><a href="${esc(n[3])}" target="_blank" rel="noopener">${esc(n[1])}</a></td></tr>`).join("");
  $("up").innerHTML=(D.releases||[]).map(r=>`<tr><td class="num">${esc(r[1].slice(5))}</td><td>${esc(r[0])}</td></tr>`).join("")+(D.listings||[]).slice(0,3).map(l=>`<tr><td class="num">${esc(new Date(l[1]*1000).toISOString().slice(5,10))}</td><td>${esc(l[0].slice(0,90))}</td></tr>`).join("");
  const R=D.results||{},want=["paperbot","addon","spotfwd","hlconv","fomcfwd","hlpos","fx1m","grads","ann","hlp"];
  $("lines").innerHTML='<tr><td class="k">Line</td><td class="k">Status</td><td class="k">Now</td></tr>'+want.filter(x=>(R.lines||{})[x]).map(x=>{const v=R.lines[x];return `<tr><td>${esc(v[0])}</td><td><span class="st ${stCls(v[1])}">${esc(v[1])}</span></td><td style="color:var(--ink2)">${esc(v[2])}</td></tr>`}).join("");
+ const hm=D.hl_main||{},HL=D.hl_lines||[];
+ $("hl").innerHTML='<tr><td class="k">Batch</td><td class="k">Wallet</td><td class="k num">Positions</td><td class="k num">Closed</td><td class="k num">With open</td><td class="k">Flags</td></tr>'+HL.map(r=>`<tr><td>${esc(r[0])}</td><td style="font-family:Geist Mono,monospace">${esc(r[1])}</td><td class="num">${r[2]}</td><td class="num" style="color:${r[4]>=0?"var(--good)":"var(--bad)"}">${Math.round(r[4]).toLocaleString("en")}</td><td class="num" style="color:${r[5]>=0?"var(--good)":"var(--bad)"}">${Math.round(r[5]).toLocaleString("en")}</td><td style="color:var(--mute)">${esc(r[6])}</td></tr>`).join("");
  const fx=(D.paper&&D.paper.fx)||{};
  $("fx").innerHTML='<tr><td class="k">Currency vs USD</td><td class="k">Position</td><td class="k num">Share</td></tr>'+Object.entries(fx).map(([c,w])=>`<tr><td>${esc(c)}</td><td style="color:${w>0?"var(--good)":"var(--bad)"}">${w>0?"long":w<0?"short":"flat"}</td><td class="num">${Math.abs(w*100).toFixed(0)}%</td></tr>`).join("");
  $("closed").innerHTML='<tr><td class="k">Date</td><td class="k">Test</td><td class="k">Result</td></tr>'+(R.closed||[]).map(c=>`<tr><td class="num">${esc(c[0])}</td><td>${esc(c[1])}</td><td style="color:var(--ink2)">${esc(c[2])}</td></tr>`).join("");
