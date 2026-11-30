@@ -6,136 +6,191 @@
 <title>MMTrades live</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm operations room, numbers first
-   IDEA: an air and sea traffic control board
-   PICTURE: the live world map with every plane and watched ship
-   COLOUR and TYPE: deep slate ground, ice blue planes by altitude, coral ships, one green for gains; Geist
-   LAYOUT: KPI strip, big map, then charts, feeds and results in a grid */
-:root{--bg:#0c0f14;--panel:#131820;--line:#222a35;--ink:#eef2f6;--ink2:#9aa6b4;--mute:#66717e;--plane:#9fd0ff;--ship:#ff7a6b;--stop:#ffb4a8;--good:#3ddc97;--bad:#ff6b81}
+/* VOICE: calm operations room, numbers first, honest labels
+   IDEA: an air and sea traffic control board with a research ledger underneath
+   PICTURE: the live world map, planes by altitude, ships at watched ports
+   COLOUR and TYPE: deep slate, ice blue planes, coral ships, mint for gains, rose for losses; Geist and Geist Mono
+   LAYOUT: header, sticky section chips, KPI strip with sparklines, big map, then World, Markets, Bots, Tests */
+:root{--bg:#0a0d12;--panel:#121820;--panel2:#161e28;--line:#1f2833;--ink:#eef2f6;--ink2:#a3afbd;--mute:#6a7684;--plane:#9fd0ff;--ship:#ff7a6b;--stop:#ffc1b6;--good:#43e0a0;--bad:#ff6b81;--warn:#ffd166}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-.wrap{max-width:1320px;margin:0 auto;padding:22px max(3vw,14px) 60px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:16px}
-h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em}
-.sub{color:var(--ink2);font-size:14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.kpi .l{color:var(--ink2);font-size:13px}.kpi .v{font:500 26px/1.15 "Geist Mono",monospace;margin-top:3px;white-space:nowrap}
-.kpi .s{color:var(--mute);font-size:12.5px}
-.mapbox{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);height:min(68vh,640px);min-height:380px}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:radial-gradient(1200px 500px at 70% -200px,rgba(159,208,255,.10),transparent 70%),var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.wrap{max-width:1360px;margin:0 auto;padding:24px max(3vw,14px) 70px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:clamp(28px,3.6vw,46px);line-height:1.04;margin:0;font-weight:650;letter-spacing:-.025em;text-wrap:balance}
+.sub{color:var(--ink2);font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(67,224,160,.6);animation:p 2.2s infinite}
+.pulse.stale{background:var(--warn);animation:none}
+@keyframes p{70%{box-shadow:0 0 0 9px rgba(67,224,160,0)}100%{box-shadow:0 0 0 0 rgba(67,224,160,0)}}
+nav{position:sticky;top:0;z-index:900;background:rgba(10,13,18,.86);backdrop-filter:blur(10px);margin:0 calc(-1*max(3vw,14px)) 14px;padding:10px max(3vw,14px);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto}
+nav a{flex:none;color:var(--ink2);text-decoration:none;font:500 13.5px Geist;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+nav a:hover,nav a:focus-visible{color:var(--ink);border-color:#33404f;outline:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:13px 15px 10px;position:relative;overflow:hidden}
+.kpi .l{color:var(--ink2);font-size:13px}.kpi .v{font:500 27px/1.15 "Geist Mono",monospace;margin-top:3px;white-space:nowrap}
+.kpi .s{color:var(--mute);font-size:12.5px;min-height:18px}.kpi svg{display:block;width:100%;height:30px;margin-top:6px}
+.mapbox{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);height:min(70vh,660px);min-height:400px;transition:height .25s}
+.mapbox.big{height:calc(100vh - 90px)}
 #map{position:absolute;inset:0;background:#0b0e13}
-.toggles{position:absolute;z-index:500;top:12px;right:12px;justify-content:flex-end;display:flex;flex-wrap:wrap;gap:6px}
-.tg{background:rgba(12,15,20,.82);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:8px 14px;font:500 13px Geist,sans-serif;cursor:pointer;min-height:36px;backdrop-filter:blur(6px)}
+.toggles{position:absolute;z-index:500;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.tg{background:rgba(10,13,18,.84);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:8px 14px;font:500 13px Geist,sans-serif;cursor:pointer;min-height:38px;backdrop-filter:blur(6px)}
 .tg[aria-pressed=false]{color:var(--mute)}.tg:focus-visible{outline:2px solid var(--plane)}
-.legend{position:absolute;z-index:500;bottom:12px;left:12px;background:rgba(12,15,20,.82);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--ink2);backdrop-filter:blur(6px)}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 10px;vertical-align:middle}.legend i:first-child{margin-left:0}
-.ramp{display:inline-block;width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3a6ea5,#9fd0ff,#ffffff);vertical-align:middle;margin:0 5px}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin-top:14px}
+.legend{position:absolute;z-index:500;bottom:12px;left:12px;background:rgba(10,13,18,.84);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--ink2);backdrop-filter:blur(6px);max-width:calc(100% - 24px)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 10px;vertical-align:middle}
+.ramp{display:inline-block;width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3a6ea5,#9fd0ff,#fff);vertical-align:middle;margin:0 5px}
+.hint{position:absolute;z-index:500;top:12px;left:60px;font-size:12px;color:var(--mute);background:rgba(10,13,18,.7);padding:6px 10px;border-radius:99px}
+section{margin-top:34px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sh h2{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}.sh p{margin:0;color:var(--mute);font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;grid-column:span 4}
-.w6{grid-column:span 6}.w8{grid-column:span 8}.w12{grid-column:span 12}
-h2{font-size:16px;margin:0 0 2px;font-weight:600}.note{color:var(--mute);font-size:12.5px;margin-bottom:8px}
-.fig{position:relative;height:200px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink2);margin-top:6px}.keys b{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
-table{width:100%;border-collapse:collapse;font-size:13.5px}td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+.w5{grid-column:span 5}.w6{grid-column:span 6}.w7{grid-column:span 7}.w8{grid-column:span 8}.w12{grid-column:span 12}
+h3{font-size:15.5px;margin:0 0 2px;font-weight:600}.note{color:var(--mute);font-size:12.5px;margin-bottom:8px}
+.fig{position:relative;height:210px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink2);margin-top:8px}.keys b{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
 tr:first-child td{border-top:0}td.k{color:var(--mute);font-size:12px}.num{text-align:right;font-family:"Geist Mono",monospace;white-space:nowrap}
-.st{font:500 11.5px Geist;padding:2px 8px;border-radius:99px;background:#1c2430;color:var(--ink2);white-space:nowrap}
-.st.fail{color:var(--bad)}.st.run{color:var(--plane)}.st.col{color:var(--good)}
-.news a{color:var(--ink);text-decoration:none}.news a:hover{text-decoration:underline}.news .m{color:var(--mute);font-size:12px;white-space:nowrap}
-.scroll{overflow-x:auto}.list{max-height:420px;overflow:auto}
+.pill{font:600 11px Geist;padding:3px 9px;border-radius:99px;background:#1b2430;color:var(--ink2);white-space:nowrap;display:inline-block}
+.pill.fail{color:var(--bad);background:rgba(255,107,129,.1)}.pill.run{color:var(--plane);background:rgba(159,208,255,.1)}.pill.col{color:var(--good);background:rgba(67,224,160,.1)}
+.news a{color:var(--ink);text-decoration:none}.news a:hover{text-decoration:underline}.m{color:var(--mute);font-size:12px;white-space:nowrap}
+.scroll{overflow-x:auto}.list{max-height:440px;overflow:auto}
+.big-n{font:500 34px/1.1 "Geist Mono",monospace}.row{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 10px}.row div{min-width:110px}
+.bar{height:8px;border-radius:5px;background:#1b2430;overflow:hidden}.bar i{display:block;height:100%}
 .leaflet-container{font-family:Geist,sans-serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#151b24;color:var(--ink)}
-@media(max-width:900px){.card,.w6,.w8{grid-column:span 12}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.leaflet-tooltip{background:#151b24;color:var(--ink);border:1px solid var(--line)}
+footer{margin-top:40px;color:var(--mute);font-size:12.5px}
+@media(max-width:980px){.card,.w5,.w6,.w7,.w8{grid-column:span 12}.hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div><h1>Planes, ships and paper trades, live</h1><div class="sub" id="upd">Loading the latest snapshot…</div></div><div class="sub">Paper research only. Updates every 20 minutes.</div></header>
+<header><div><h1>Planes, ships and paper trades, live</h1><div class="sub"><span class="pulse" id="pulse"></span><span id="upd">Loading the latest snapshot…</span></div></div><div class="sub">Paper research only. New snapshot every 20 minutes.</div></header>
+<nav aria-label="Sections"><a href="#map-sec">Map</a><a href="#world">World</a><a href="#markets">Markets</a><a href="#bots">Bots</a><a href="#tests">Tests</a></nav>
 <div class="kpis" id="kpis"></div>
-<div class="mapbox"><div id="map"></div>
- <div class="toggles"><button class="tg" id="tPlanes" aria-pressed="true">Planes</button><button class="tg" id="tShips" aria-pressed="true">Ships</button><button class="tg" id="tPorts" aria-pressed="true">Watched areas</button></div>
+<div id="map-sec" class="mapbox"><div id="map"></div><div class="hint">Zoom in and planes turn into arrows</div>
+ <div class="toggles"><button class="tg" id="tPlanes" aria-pressed="true">Planes</button><button class="tg" id="tShips" aria-pressed="true">Ships</button><button class="tg" id="tPorts" aria-pressed="true">Watched areas</button><button class="tg" id="tBig" aria-pressed="false">Expand map</button></div>
  <div class="legend"><span>Planes</span><span class="ramp"></span><span>low to high</span><i style="background:var(--ship)"></i>Ship moving<i style="background:var(--stop)"></i>Ship stopped</div>
 </div>
-<div class="grid">
- <div class="card"><h2>Planes in the air by region</h2><div class="note">Hourly count OpenSky can see. Compare a region with itself.</div><div class="fig" id="cFl"></div><div class="keys" id="kFl"></div></div>
- <div class="card"><h2>Ships stopped at watched ports</h2><div class="note">Anchored or waiting ships each hour, a congestion sign.</div><div class="fig" id="cSh"></div><div class="keys" id="kSh"></div></div>
- <div class="card"><h2>Paper accounts</h2><div class="note">Virtual 10,000 each. Both trend rules failed their tests.</div><div class="fig" id="cPa"></div><div class="keys" id="kPa"></div></div>
 
- <div class="card w6"><h2>Memecoin bot, real-quote copies</h2><div class="note" id="mmn">Daily average result of copies priced with real quotes, after 2.4% costs.</div><div class="fig" id="cMm"></div><div class="keys" id="kMm"></div></div>
- <div class="card w6"><h2>Crypto paper trend lines</h2><div class="note">BTC and ETH trend rules running forward on paper since 17 Nov.</div><div class="fig" id="cCr"></div><div class="keys" id="kCr"></div></div>
- <div class="card w8"><h2>Hyperliquid wallet copies</h2><div class="note" id="hln">Forward paper copies of 12 wallets plus 0xbbcb0c. Positions counts separate trades; profit includes still-open trades.</div><div class="scroll"><table id="hl"></table></div></div>
- <div class="card"><h2>HLP vault, the bar to beat</h2><div class="note">Hyperliquid's own market-making vault, all-time profit.</div><div class="fig" id="cHlp"></div><div class="keys" id="kHlp"></div></div>
- <div class="card w8"><h2>Latest headlines</h2><div class="note" id="nn">Fed, ECB, Bank of England, BBC, CNBC, CoinDesk.</div><div class="list"><table class="news" id="news"></table></div></div>
- <div class="card"><h2>Coming up</h2><div class="note">US data releases (08:30 New York) and Binance listings.</div><table id="up"></table></div>
- <div class="card w6"><h2>Running lines and collectors</h2><div class="scroll"><table id="lines"></table></div></div>
- <div class="card w6"><h2>Forex positions now</h2><div class="note">Forex trend paper account, share of the account.</div><table id="fx"></table></div>
- <div class="card w12"><h2>Closed tests</h2><div class="note">Every rule was frozen before its data was seen. Nothing has passed so far.</div><div class="list"><table id="closed"></table></div></div>
-</div>
+<section id="world"><div class="sh"><h2>The world</h2><p>Activity signals we collect for later tests. No edge proven from them yet.</p></div><div class="grid">
+ <div class="card"><h3>Planes in the air by region</h3><div class="note">Hourly count OpenSky can see. Compare a region with itself.</div><div class="fig" id="cFl"></div><div class="keys" id="kFl"></div></div>
+ <div class="card"><h3>Ships stopped at watched ports</h3><div class="note">Anchored or waiting each hour, a congestion sign.</div><div class="fig" id="cSh"></div><div class="keys" id="kSh"></div></div>
+ <div class="card"><h3>Chokepoint transits per day</h3><div class="note" id="chn">IMF PortWatch, satellite tracking, a few days behind.</div><div class="fig" id="cCh"></div><div class="keys" id="kCh"></div></div>
+ <div class="card w8"><h3>Latest headlines</h3><div class="note" id="nn">Fed, ECB, Bank of England, BBC, CNBC, CoinDesk.</div><div class="list"><table class="news" id="news"></table></div></div>
+ <div class="card"><h3>Coming up</h3><div class="note">US data at 08:30 New York, and Binance listing news.</div><table id="up"></table></div>
+</div></section>
+
+<section id="markets"><div class="sh"><h2>Markets</h2><p>Virtual money only. Every trend and carry rule failed its frozen test.</p></div><div class="grid">
+ <div class="card w7"><h3>Paper accounts</h3><div class="note">Virtual 10,000 each, marked every weekday after the US close.</div><div class="row" id="paccs"></div><div class="fig" id="cPa"></div><div class="keys" id="kPa"></div></div>
+ <div class="card w5"><h3>Forex positions now</h3><div class="note">Forex trend account, share of the account per currency.</div><div id="fx"></div></div>
+ <div class="card w6"><h3>Crypto paper trend lines</h3><div class="note" id="crn">BTC and ETH trend rules running forward since 17 Nov.</div><div class="fig" id="cCr"></div><div class="keys" id="kCr"></div></div>
+ <div class="card w6"><h3>HLP vault, the bar to beat</h3><div class="note">Hyperliquid's own market-making vault, all-time profit.</div><div class="fig" id="cHlp"></div><div class="keys" id="kHlp"></div></div>
+</div></section>
+
+<section id="bots"><div class="sh"><h2>The bots</h2><p>Memecoin copies priced with real quotes, and Hyperliquid wallet copies.</p></div><div class="grid">
+ <div class="card w6"><h3>Memecoin bot</h3><div class="row" id="mmk"></div><div class="note">Daily average result per copy after 2.4% costs, last 30 days.</div><div class="fig" id="cMm"></div><div class="keys" id="kMm"></div></div>
+ <div class="card w6"><h3>Running lines</h3><div class="scroll list"><table id="lines"></table></div></div>
+ <div class="card w12"><h3>Hyperliquid wallet copies</h3><div class="note">Forward paper copies. Positions counts separate trades; "with open" includes trades still running.</div><div class="scroll"><table id="hl"></table></div></div>
+</div></section>
+
+<section id="tests"><div class="sh"><h2>Test results</h2><p>Every rule frozen before its data was seen. Nothing has passed so far.</p></div><div class="grid">
+ <div class="card w8"><h3>Closed tests</h3><div class="list"><table id="closed"></table></div></div>
+ <div class="card"><h3>Next reads</h3><table id="dates"></table></div>
+</div></section>
+<footer>Data: OpenSky, aisstream, IMF PortWatch, FRED, Binance, Hyperliquid, public RSS feeds. Map tiles: Esri. Paper trading research, not financial advice.</footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const COL=["#9fd0ff","#ff7a6b","#3ddc97","#ffd166","#c3a6ff","#f5f5f5"];
+const COL=["#9fd0ff","#ff7a6b","#43e0a0","#ffd166","#c3a6ff","#f5f5f5"];
 const NAMES={usa:"USA",europe:"Europe",china:"China",gulf:"Gulf",east_asia_ex_china:"Japan/Korea",world:"World",rotterdam:"Rotterdam",singapore_strait:"Singapore",shanghai_ningbo:"Shanghai",la_long_beach:"LA/Long Beach",suez:"Suez",panama:"Panama",hormuz:"Hormuz",english_channel:"Channel"};
 const BOX={rotterdam:[[51.8,3.6],[52.1,4.6]],singapore_strait:[[1.0,103.4],[1.5,104.3]],shanghai_ningbo:[[29.7,121.5],[31.6,122.6]],la_long_beach:[[33.5,-118.5],[33.9,-118]],suez:[[29.8,32.2],[31.4,32.7]],panama:[[8.8,-80],[9.5,-79.4]],hormuz:[[25.8,55.8],[27,57]],english_channel:[[50,-2],[51.2,1.8]]};
-const map=L.map("map",{preferCanvas:true,worldCopyJump:true,zoomControl:true,attributionControl:true}).setView([30,10],2);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Tiles &copy; Esri, HERE, Garmin, OpenStreetMap | OpenSky, aisstream"}).addTo(map);
+const fmt=v=>Math.round(v).toLocaleString("en");
+const map=L.map("map",{preferCanvas:true,worldCopyJump:true}).setView([30,10],2);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Tiles &copy; Esri | OpenSky, aisstream"}).addTo(map);
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,opacity:.7}).addTo(map);
-const rend=L.canvas({padding:.3}),gP=L.layerGroup().addTo(map),gS=L.layerGroup().addTo(map),gB=L.layerGroup().addTo(map);
-const altCol=a=>{const t=Math.max(0,Math.min(1,a/12000));const mix=(x,y,k)=>Math.round(x+(y-x)*k);return t<.5?`rgb(${mix(58,159,t*2)},${mix(110,208,t*2)},${mix(165,255,t*2)})`:`rgb(${mix(159,255,(t-.5)*2)},${mix(208,255,(t-.5)*2)},255)`};
-for(const [id,g] of [["tPlanes",gP],["tShips",gS],["tPorts",gB]]){$(id).addEventListener("click",e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);on?map.addLayer(g):map.removeLayer(g)})}
-function lchart(el,keys,series,names){
- const draw=()=>{const W=el.clientWidth,H=el.clientHeight,P=38,all=[].concat(...series.map(s=>s.filter(v=>v!=null)));
-  if(!all.length){el.innerHTML='<div class="note">Collecting, nothing to draw yet.</div>';return}
+const rend=L.canvas({padding:.3}),gP=L.layerGroup().addTo(map),gA=L.layerGroup().addTo(map),gS=L.layerGroup().addTo(map),gB=L.layerGroup().addTo(map);
+let P=[],planesOn=true;
+const altCol=a=>{const t=Math.max(0,Math.min(1,a/12000)),mix=(x,y,k)=>Math.round(x+(y-x)*k);return t<.5?`rgb(${mix(58,159,t*2)},${mix(110,208,t*2)},${mix(165,255,t*2)})`:`rgb(${mix(159,255,(t-.5)*2)},${mix(208,255,(t-.5)*2)},255)`};
+const pop=p=>`<b>${esc(p[4]||"no callsign")}</b><br>${esc(p[5])}<br>${fmt(p[2])} m, heading ${p[3]}°`;
+function arrows(){gA.clearLayers();if(!planesOn)return;
+ if(map.getZoom()<5){if(!map.hasLayer(gP))map.addLayer(gP);return}
+ if(map.hasLayer(gP))map.removeLayer(gP);const b=map.getBounds().pad(.1);let n=0;
+ for(const p of P){if(n>900)break;if(!b.contains([p[1],p[0]]))continue;n++;
+  const ic=L.divIcon({className:"",iconSize:[18,18],iconAnchor:[9,9],html:`<svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(${p[3]}deg)"><path d="M9 1 L12.5 15 L9 12.5 L5.5 15 Z" fill="${altCol(p[2])}" stroke="#0a0d12" stroke-width=".8"/></svg>`});
+  L.marker([p[1],p[0]],{icon:ic,keyboard:false}).bindPopup(()=>pop(p)).addTo(gA)}}
+map.on("zoomend moveend",arrows);
+const toggle=(id,on,off)=>$(id).addEventListener("click",e=>{const v=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",v);v?on():off()});
+toggle("tPlanes",()=>{planesOn=true;arrows()},()=>{planesOn=false;map.removeLayer(gP);gA.clearLayers()});
+toggle("tShips",()=>map.addLayer(gS),()=>map.removeLayer(gS));toggle("tPorts",()=>map.addLayer(gB),()=>map.removeLayer(gB));
+toggle("tBig",()=>{$("map-sec").classList.add("big");setTimeout(()=>map.invalidateSize(),300);$("tBig").textContent="Shrink map"},()=>{$("map-sec").classList.remove("big");setTimeout(()=>map.invalidateSize(),300);$("tBig").textContent="Expand map"});
+function spark(vals,col){vals=vals.filter(v=>v!=null);if(vals.length<2)return"";const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
+ return `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${vals.map((v,i)=>`${(i/(vals.length-1)*100).toFixed(1)},${(27-(v-mn)/r*24).toFixed(1)}`).join(" ")}"/></svg>`}
+function lchart(el,keys,series,names,unit){
+ const draw=()=>{const W=el.clientWidth,H=el.clientHeight,P2=46,all=[].concat(...series.map(s=>s.filter(v=>v!=null)));
+  if(!all.length){el.innerHTML='<div class="note" style="padding-top:70px;text-align:center">Collecting, nothing to draw yet.</div>';return}
   let mn=Math.min(...all),mx=Math.max(...all);if(mx==mn){mx+=1;mn-=1}const n=Math.max(...series.map(s=>s.length));
-  const X=i=>P+(W-P-8)*(n<2?.5:i/(n-1)),Y=v=>10+(H-28)*(1-(v-mn)/(mx-mn)),f=v=>v>=1e5?Math.round(v/1e3)+"k":Math.round(v).toLocaleString("en");
-  let g=`<svg viewBox="0 0 ${W} ${H}"><line x1="${P}" x2="${W-8}" y1="${Y(mn)}" y2="${Y(mn)}" stroke="#222a35"/><text x="2" y="${Y(mx)+4}" fill="#66717e" font-size="11">${f(mx)}</text><text x="2" y="${Y(mn)}" fill="#66717e" font-size="11">${f(mn)}</text>`;
+  const X=i=>P2+(W-P2-8)*(n<2?.5:i/(n-1)),Y=v=>10+(H-28)*(1-(v-mn)/(mx-mn)),f=v=>(Math.abs(v)>=1e5?Math.round(v/1e3)+"k":Math.abs(mx-mn)<20?v.toFixed(1):fmt(v))+(unit||"");
+  let g=`<svg viewBox="0 0 ${W} ${H}">`;for(const t of [0,.5,1]){const v=mn+(mx-mn)*t;g+=`<line x1="${P2}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1c242e"/><text x="2" y="${Y(v)+4}" fill="#6a7684" font-size="11" font-family="Geist Mono">${f(v)}</text>`}
+  if(mn<0&&mx>0)g+=`<line x1="${P2}" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" stroke="#3a4655" stroke-dasharray="3 3"/>`;
   series.forEach((s,k)=>{const p=s.map((v,i)=>v==null?null:`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean);
    if(p.length>1)g+=`<polyline fill="none" stroke="${COL[k%6]}" stroke-width="2" stroke-linejoin="round" points="${p.join(" ")}"/>`;else if(p.length)g+=`<circle cx="${p[0].split(",")[0]}" cy="${p[0].split(",")[1]}" r="3.5" fill="${COL[k%6]}"/>`});
   el.innerHTML=g+"</svg>"};
  draw();new ResizeObserver(draw).observe(el);
- $(keys).innerHTML=names.map((t,k)=>`<span><b style="background:${COL[k%6]}"></b>${esc(t)}</span>`).join("");
-}
-const stCls=s=>/FAIL|NO/.test(s)?"fail":/RUN|PAPER|WAIT/.test(s)?"run":"col";
-const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
+ $(keys).innerHTML=names.map((t,k)=>`<span><b style="background:${COL[k%6]}"></b>${esc(t)}</span>`).join("")}
+const cls=s=>/FAIL|^NO\b|NOT RUN/.test(s)?"fail":/RUN|PAPER|WAIT|REPORT|BENCH|COLLECT/.test(s)?"run":"col";
+const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<1?"just now":m<60?m+" min ago":m<2880?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
 let charted=false;
 async function load(){
  let D;try{D=await (await fetch("data.json?"+Date.now(),{cache:"no-store"})).json()}catch(e){$("upd").textContent="Could not load data.json yet.";return}
- $("upd").textContent="Snapshot "+new Date(D.at*1000).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
- const P=D.planes||[],S=(D.ships&&D.ships.ships)||[],stopped=S.filter(s=>s[2]<.5).length,news=D.news||[],nx=(D.releases||[])[0];
- const hist=(D.paper&&D.paper.hist)||[],last=hist[hist.length-1];
- const k=[["Planes in the air",P.length.toLocaleString("en"),"visible to OpenSky right now"],["Ships watched",S.length.toLocaleString("en"),stopped+" stopped at ports"],["Headlines saved",(D.news_count||0).toLocaleString("en"),news[0]?"latest "+ago(news[0][2]):""],["Next US release",nx?nx[1].slice(5):"-",nx?nx[0]:""],["Stocks trend account",last?Math.round(last[1]).toLocaleString("en"):"-",last?"SPY buy and hold "+Math.round(last[3]).toLocaleString("en"):""]];
- $("kpis").innerHTML=k.map(x=>`<div class="kpi"><div class="l">${esc(x[0])}</div><div class="v">${esc(x[1])}</div><div class="s">${esc(x[2])}</div></div>`).join("");
+ const age=Date.now()/1000-D.at;$("upd").textContent="Snapshot "+ago(D.at)+" ("+new Date(D.at*1000).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})+")";$("pulse").classList.toggle("stale",age>3600);
+ P=D.planes||[];const S=(D.ships&&D.ships.ships)||[],stopped=S.filter(s=>s[2]<.5).length,news=D.news||[],nx=(D.releases||[])[0];
+ const hist=(D.paper&&D.paper.hist)||[],last=hist[hist.length-1],fs=D.flights_series||[],ss=D.ship_series||[],md=D.meme_days||[],mf=D.meme_flow||[0,0];
+ const world=fs.filter(r=>r[1]=="world").map(r=>r[2]),stopT={};ss.forEach(r=>stopT[r[0]]=(stopT[r[0]]||0)+r[3]);
+ const K=[["Planes in the air",fmt(P.length),"visible to OpenSky now",spark(world,"#9fd0ff")],["Ships watched",fmt(S.length),stopped+" stopped at ports",spark(Object.keys(stopT).sort().map(k=>stopT[k]),"#ff7a6b")],
+  ["Memecoin wallet trades, 24 h",fmt(mf[0]),mf[1]+" wallets active",spark(md.map(r=>r[1]),"#c3a6ff")],["Next US release",nx?nx[1].slice(5):"-",nx?nx[0].split(" (")[0]:"",""],
+  ["Stocks trend account",last?fmt(last[1]):"-",last?"SPY buy and hold "+fmt(last[3]):"",spark(hist.map(r=>r[1]),"#43e0a0")]];
+ $("kpis").innerHTML=K.map(x=>`<div class="kpi"><div class="l">${esc(x[0])}</div><div class="v">${esc(x[1])}</div><div class="s">${esc(x[2])}</div>${x[3]}</div>`).join("");
  gP.clearLayers();gS.clearLayers();gB.clearLayers();
- for(const p of P){L.circleMarker([p[1],p[0]],{renderer:rend,radius:1.6,stroke:false,fillOpacity:.85,fillColor:altCol(p[2])}).bindPopup(()=>`<b>${esc(p[4]||"no callsign")}</b><br>${esc(p[5])}<br>${p[2].toLocaleString("en")} m, heading ${p[3]}°`).addTo(gP)}
- for(const s of S){const st=s[2]<.5;L.circleMarker([s[1],s[0]],{renderer:rend,radius:st?3:3.6,weight:1,color:"#0c0f14",fillOpacity:.95,fillColor:st?"#ffb4a8":"#ff7a6b"}).bindPopup(()=>`<b>${esc(s[3]||"unnamed ship")}</b><br>${esc(NAMES[s[4]]||s[4])}<br>${st?"stopped":s[2]+" knots"}`).addTo(gS)}
- const last1={};(D.ship_series||[]).forEach(r=>last1[r[1]]=r);
- for(const [r,b] of Object.entries(BOX)){const x=last1[r];L.rectangle(b,{color:"#ff7a6b",weight:1,fillOpacity:.05,dashArray:"4 4"}).bindTooltip(`${NAMES[r]}: ${x?x[2]+" ships, "+x[3]+" stopped":"no coverage yet"}`).addTo(gB)}
+ for(const p of P)L.circleMarker([p[1],p[0]],{renderer:rend,radius:1.6,stroke:false,fillOpacity:.85,fillColor:altCol(p[2])}).bindPopup(()=>pop(p)).addTo(gP);
+ for(const s of S){const st=s[2]<.5;L.circleMarker([s[1],s[0]],{renderer:rend,radius:st?3:3.8,weight:1,color:"#0a0d12",fillOpacity:.95,fillColor:st?"#ffc1b6":"#ff7a6b"}).bindPopup(()=>`<b>${esc(s[3]||"unnamed ship")}</b><br>${esc(NAMES[s[4]]||s[4])}<br>${st?"stopped":s[2]+" knots"}`).addTo(gS)}
+ const lastS={};ss.forEach(r=>lastS[r[1]]=r);
+ for(const [r,b] of Object.entries(BOX)){const x=lastS[r];L.rectangle(b,{color:"#ff7a6b",weight:1,fillOpacity:.05,dashArray:"4 4"}).bindTooltip(`${NAMES[r]}: ${x&&x[2]?x[2]+" ships, "+x[3]+" stopped":"no live coverage"}`).addTo(gB)}
+ arrows();
  if(!charted){charted=true;
-  const fs=D.flights_series||[],regs=["usa","europe","china","gulf","east_asia_ex_china"],ts=[...new Set(fs.map(r=>r[0]))].sort((a,b)=>a-b),m={};fs.forEach(r=>m[r[0]+r[1]]=r[2]);
+  const regs=["usa","europe","china","gulf","east_asia_ex_china"],ts=[...new Set(fs.map(r=>r[0]))].sort((a,b)=>a-b),m={};fs.forEach(r=>m[r[0]+r[1]]=r[2]);
   lchart($("cFl"),"kFl",regs.map(g=>ts.map(t=>m[t+g]??null)),regs.map(g=>NAMES[g]));
-  const ss=D.ship_series||[],sr=[...new Set(ss.map(r=>r[1]))].filter(r=>ss.some(x=>x[1]==r&&x[2]>0)),st=[...new Set(ss.map(r=>r[0]))].sort((a,b)=>a-b),sm={};ss.forEach(r=>sm[r[0]+r[1]]=r[3]);
+  const sr=[...new Set(ss.map(r=>r[1]))].filter(r=>ss.some(x=>x[1]==r&&x[2]>0)),st=[...new Set(ss.map(r=>r[0]))].sort((a,b)=>a-b),sm={};ss.forEach(r=>sm[r[0]+r[1]]=r[3]);
   lchart($("cSh"),"kSh",sr.map(g=>st.map(t=>sm[t+g]??null)),sr.map(g=>NAMES[g]||g));
+  const ch=D.choke||[],cn=[...new Set(ch.map(r=>r[1]))],cd=[...new Set(ch.map(r=>r[0]))].sort(),cm={};ch.forEach(r=>cm[r[0]+r[1]]=r[2]);
+  if(!ch.length)$("chn").textContent="IMF PortWatch. Its service has been returning errors; the collector retries every 6 hours and the chart fills when data lands.";
+  lchart($("cCh"),"kCh",cn.map(n=>cd.map(d=>cm[d+n]??null)),cn);
   lchart($("cPa"),"kPa",[1,2,3,4,5].map(c=>hist.map(r=>r[c])),["Stocks trend","Forex trend","SPY buy and hold","Do-nothing mix","Vol-target mix"]);
-  const md=D.meme_days||[];lchart($("cMm"),"kMm",[md.map(r=>r[2]*100)],["Average result per copy, %"]);
-  const ma=D.meme_all||{};if(ma.n)$("mmn").textContent=`${ma.n.toLocaleString("en")} real-quote copies so far, average ${(ma.mean*100).toFixed(1)}% each, ${(ma.win_share*100).toFixed(0)}% winners. Daily average below (last 30 days).`;
-  const cp=D.crypto_paper||{},ck=Object.keys(cp);lchart($("cCr"),"kCr",ck.map(k=>cp[k].map(r=>r[1]*100)),ck.map(k=>k+" (%)"));
-  if(ck.length&&ck.every(k=>cp[k].every(r=>!r[1])))$("cCr").insertAdjacentHTML("beforebegin",'<div class="note" style="color:var(--ink2)">All four lines have sat in cash since the start, because BTC and ETH are below their trend lines. Flat is correct here.</div>');
+  const cp=D.crypto_paper||{},ck=Object.keys(cp);lchart($("cCr"),"kCr",ck.map(k=>cp[k].map(r=>r[1]*100)),ck,"%");
+  if(ck.length&&ck.every(k=>cp[k].every(r=>!r[1])))$("crn").textContent="All four lines have sat in cash since 17 Nov, because BTC and ETH are below their trend lines. Flat is correct.";
   const hp=D.hlp||[];lchart($("cHlp"),"kHlp",[hp.map(r=>r[2]/1e6)],["All-time profit, $ millions"]);
+  lchart($("cMm"),"kMm",[md.map(r=>r[2]*100)],["Average result per copy"],"%");
  }
- $("nn").textContent=`${(D.news_count||0).toLocaleString("en")} saved. Later lined up with 1 minute FX prices around releases.`;
+ if(last){const nm=["Stocks trend","Forex trend","SPY buy and hold","Do-nothing mix","Vol-target mix"];
+  $("paccs").innerHTML=nm.map((n,i)=>last[i+1]==null?"":`<div><div class="m">${n}</div><div style="font:500 18px 'Geist Mono',monospace;color:${last[i+1]>=10000?"var(--good)":"var(--bad)"}">${(last[i+1]>=1e4?"+":"")+((last[i+1]/1e4-1)*100).toFixed(2)}%</div></div>`).join("")}
+ const fx=Object.entries((D.paper&&D.paper.fx)||{}).sort((a,b)=>b[1]-a[1]);
+ $("fx").innerHTML=fx.map(([c,w])=>`<div style="display:grid;grid-template-columns:44px 1fr 86px;align-items:center;gap:10px;margin:8px 0"><b style="font-weight:600">${esc(c)}</b><div class="bar"><i style="width:${Math.min(100,Math.abs(w)*400)}%;background:${w>0?"var(--good)":"var(--bad)"}"></i></div><span class="num m">${w>0?"long":"short"} ${Math.abs(w*100).toFixed(0)}%</span></div>`).join("");
+ const ma=D.meme_all||{};
+ $("mmk").innerHTML=ma.n?`<div><div class="m">Real-quote copies</div><div class="big-n">${fmt(ma.n)}</div></div><div><div class="m">Average per copy</div><div class="big-n" style="color:${ma.mean>=0?"var(--good)":"var(--bad)"}">${(ma.mean*100).toFixed(1)}%</div></div><div><div class="m">Winners</div><div class="big-n">${(ma.win_share*100).toFixed(0)}%</div></div>`:"";
+ $("nn").textContent=`${fmt(D.news_count||0)} saved. Later lined up with 1 minute FX prices around releases.`;
  $("news").innerHTML=news.map(n=>`<tr><td class="m">${esc(ago(n[2]))}</td><td class="m">${esc(n[0])}</td><td><a href="${esc(n[3])}" target="_blank" rel="noopener">${esc(n[1])}</a></td></tr>`).join("");
- $("up").innerHTML=(D.releases||[]).map(r=>`<tr><td class="num">${esc(r[1].slice(5))}</td><td>${esc(r[0])}</td></tr>`).join("")+(D.listings||[]).slice(0,3).map(l=>`<tr><td class="num">${esc(new Date(l[1]*1000).toISOString().slice(5,10))}</td><td>${esc(l[0].slice(0,90))}</td></tr>`).join("");
- const R=D.results||{},want=["paperbot","addon","spotfwd","hlconv","fomcfwd","hlpos","fx1m","grads","ann","hlp"];
- $("lines").innerHTML='<tr><td class="k">Line</td><td class="k">Status</td><td class="k">Now</td></tr>'+want.filter(x=>(R.lines||{})[x]).map(x=>{const v=R.lines[x];return `<tr><td>${esc(v[0])}</td><td><span class="st ${stCls(v[1])}">${esc(v[1])}</span></td><td style="color:var(--ink2)">${esc(v[2])}</td></tr>`}).join("");
- const hm=D.hl_main||{},HL=D.hl_lines||[];
- $("hl").innerHTML='<tr><td class="k">Batch</td><td class="k">Wallet</td><td class="k num">Positions</td><td class="k num">Closed</td><td class="k num">With open</td><td class="k">Flags</td></tr>'+HL.map(r=>`<tr><td>${esc(r[0])}</td><td style="font-family:Geist Mono,monospace">${esc(r[1])}</td><td class="num">${r[2]}</td><td class="num" style="color:${r[4]>=0?"var(--good)":"var(--bad)"}">${Math.round(r[4]).toLocaleString("en")}</td><td class="num" style="color:${r[5]>=0?"var(--good)":"var(--bad)"}">${Math.round(r[5]).toLocaleString("en")}</td><td style="color:var(--mute)">${esc(r[6])}</td></tr>`).join("");
- const fx=(D.paper&&D.paper.fx)||{};
- $("fx").innerHTML='<tr><td class="k">Currency vs USD</td><td class="k">Position</td><td class="k num">Share</td></tr>'+Object.entries(fx).map(([c,w])=>`<tr><td>${esc(c)}</td><td style="color:${w>0?"var(--good)":"var(--bad)"}">${w>0?"long":w<0?"short":"flat"}</td><td class="num">${Math.abs(w*100).toFixed(0)}%</td></tr>`).join("");
- $("closed").innerHTML='<tr><td class="k">Date</td><td class="k">Test</td><td class="k">Result</td></tr>'+(R.closed||[]).map(c=>`<tr><td class="num">${esc(c[0])}</td><td>${esc(c[1])}</td><td style="color:var(--ink2)">${esc(c[2])}</td></tr>`).join("");
+ $("up").innerHTML=(D.releases||[]).map(r=>`<tr><td class="num">${esc(r[1].slice(5))}</td><td>${esc(r[0].split(" (")[0])}</td></tr>`).join("")+(D.listings||[]).slice(0,3).map(l=>`<tr><td class="num">${esc(new Date(l[1]*1000).toISOString().slice(5,10))}</td><td style="color:var(--ink2)">${esc(l[0].slice(0,80))}</td></tr>`).join("");
+ const R=D.results||{},want=["addon","spotfwd","hlconv","fomcfwd","hlpos","paperbot","fx1m","grads","ann","hlp"];
+ $("lines").innerHTML=want.filter(x=>(R.lines||{})[x]).map(x=>{const v=R.lines[x];return `<tr><td><div>${esc(v[0])}</div><div class="m" style="white-space:normal">${esc(v[2])}</div></td><td><span class="pill ${cls(v[1])}">${esc(v[1])}</span></td></tr>`}).join("");
+ const HL=D.hl_lines||[];
+ $("hl").innerHTML='<tr><td class="k">Batch</td><td class="k">Wallet</td><td class="k num">Positions</td><td class="k num">Closed</td><td class="k num">With open</td><td class="k">Flags</td></tr>'+HL.map(r=>`<tr><td>${esc(r[0])}</td><td style="font-family:'Geist Mono',monospace">${esc(r[1])}</td><td class="num">${r[2]}</td><td class="num" style="color:${r[4]>=0?"var(--good)":"var(--bad)"}">${fmt(r[4])}</td><td class="num" style="color:${r[5]>=0?"var(--good)":"var(--bad)"}">${fmt(r[5])}</td><td class="m" style="white-space:normal">${esc(r[6])}</td></tr>`).join("");
+ $("closed").innerHTML=(R.closed||[]).map(c=>`<tr><td class="num m">${esc(c[0])}</td><td><div>${esc(c[1])}</div><div class="m" style="white-space:normal">${esc(c[2])}</div></td><td><span class="pill ${/FAIL|^NO/.test(c[2])?"fail":"col"}">${/FAIL/.test(c[2])?"FAIL":/^NO/.test(c[2])?"NO":"DONE"}</span></td></tr>`).join("");
+ $("dates").innerHTML=(R.dates||[]).map(d=>`<tr><td class="num m">${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join("");
 }
 load();setInterval(load,5*60*1000);
 }
