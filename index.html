@@ -68,12 +68,20 @@ footer{margin-top:40px;color:var(--mute);font-size:12.5px}
 <body>
 <div class="wrap">
 <header><div><h1>Planes, ships and paper trades, live</h1><div class="sub"><span class="pulse" id="pulse"></span><span id="upd">Loading the latest snapshot…</span></div></div><div class="sub">Paper research only. New snapshot every 20 minutes.</div></header>
-<nav aria-label="Sections"><a href="#map-sec">Map</a><a href="#world">World</a><a href="#markets">Markets</a><a href="#bots">Bots</a><a href="#tests">Tests</a></nav>
+<nav aria-label="Sections"><a href="#map-sec">Map</a><a href="#memes">Memecoins</a><a href="#world">World</a><a href="#markets">Markets</a><a href="#bots">Bots</a><a href="#tests">Tests</a></nav>
 <div class="kpis" id="kpis"></div>
 <div id="map-sec" class="mapbox"><div id="map"></div><div class="hint">Zoom in and planes turn into arrows</div>
  <div class="toggles"><button class="tg" id="tPlanes" aria-pressed="true">Planes</button><button class="tg" id="tShips" aria-pressed="true">Ships</button><button class="tg" id="tPorts" aria-pressed="true">Watched areas</button><button class="tg" id="tBig" aria-pressed="false">Expand map</button></div>
  <div class="legend"><span>Planes</span><span class="ramp"></span><span>low to high</span><i style="background:var(--ship)"></i>Ship moving<i style="background:var(--stop)"></i>Ship stopped</div>
 </div>
+
+<section id="memes"><div class="sh"><h2>Memecoin strategies</h2><p>Every memecoin line we run, priced on real quotes where we have them. Paper only, none has passed a test yet.</p></div><div class="grid">
+ <div class="card w12"><h3>Live lines</h3><div class="note">Result per copy. Paper is the price the bot sees. Model takes off 5% round-trip costs. Real quote is what a swap would have paid, measured on part of the copies.</div><div class="scroll"><table id="mlines"></table></div></div>
+ <div class="card w7"><h3>Copy bot by wallet</h3><div class="note">Average result per copy, real quote when we have it, otherwise the model number (marked "model"). Wallets with 30 or more copies.</div><div class="scroll"><table id="mwal"></table></div></div>
+ <div class="card w5"><h3>Latest copies</h3><div class="note">Last closed trades, newest first.</div><div class="scroll list"><table id="mlast"></table></div></div>
+ <div class="card w6"><h3>Memecoin tests running</h3><div class="scroll list"><table id="mrun"></table></div></div>
+ <div class="card w6"><h3>Memecoin tests closed</h3><div class="scroll list"><table id="mtest"></table></div></div>
+</div></section>
 
 <section id="world"><div class="sh"><h2>The world</h2><p>Activity signals we collect for later tests. No edge proven from them yet.</p></div><div class="grid">
  <div class="card"><h3>Planes in the air by region</h3><div class="note">Hourly count OpenSky can see. Compare a region with itself.</div><div class="fig" id="cFl"></div><div class="keys" id="kFl"></div></div>
@@ -191,6 +199,15 @@ async function load(){
  $("hl").innerHTML='<tr><td class="k">Batch</td><td class="k">Wallet</td><td class="k num">Positions</td><td class="k num">Closed</td><td class="k num">With open</td><td class="k">Flags</td></tr>'+HL.map(r=>`<tr><td>${esc(r[0])}</td><td style="font-family:'Geist Mono',monospace">${esc(r[1])}</td><td class="num">${r[2]}</td><td class="num" style="color:${r[4]>=0?"var(--good)":"var(--bad)"}">${fmt(r[4])}</td><td class="num" style="color:${r[5]>=0?"var(--good)":"var(--bad)"}">${fmt(r[5])}</td><td class="m" style="white-space:normal">${esc(r[6])}</td></tr>`).join("");
  $("closed").innerHTML=(R.closed||[]).map(c=>`<tr><td class="num m">${esc(c[0])}</td><td><div>${esc(c[1])}</div><div class="m" style="white-space:normal">${esc(c[2])}</div></td><td><span class="pill ${/FAIL|^NO/.test(c[2])?"fail":"col"}">${/FAIL/.test(c[2])?"FAIL":/^NO/.test(c[2])?"NO":"DONE"}</span></td></tr>`).join("");
  $("dates").innerHTML=(R.dates||[]).map(d=>`<tr><td class="num m">${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join("");
+
+ const pc=v=>v==null?"-":(v>=0?"+":"")+(v*100).toFixed(1)+"%",pcol=v=>v==null?"var(--mute)":v>=0?"var(--good)":"var(--bad)",pcs=v=>`<span style="color:${pcol(v)}">${pc(v)}</span>`;
+ const ML=D.meme_lines||{};
+ $("mlines").innerHTML='<tr><td class="k">Line</td><td class="k num">Closed</td><td class="k num">Open</td><td class="k num">Last 7 d</td><td class="k num">Paper</td><td class="k num">Model</td><td class="k num">Real quote</td><td class="k num">Winners</td></tr>'+Object.values(ML).map(r=>`<tr><td>${esc(r.label)}</td><td class="num">${fmt(r.n)}</td><td class="num">${r.open}</td><td class="num">${r.n7}</td><td class="num">${pcs(r.gross)}</td><td class="num">${pcs(r.model)}</td><td class="num">${pcs(r.real)} <span class="m">(${fmt(r.n_real)})</span></td><td class="num">${r.win==null?"-":(r.win*100).toFixed(0)+"%"}</td></tr>`).join("");
+ $("mwal").innerHTML='<tr><td class="k">Wallet</td><td class="k num">Copies</td><td class="k num">Avg result</td><td class="k">Basis</td></tr>'+(D.meme_wallets||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${fmt(r[1])}</td><td class="num">${pcs(r[2])}</td><td class="m">${r[3]>=r[1]*.5?"real quote":"model"} <span>(${fmt(r[3])} real)</span></td></tr>`).join("");
+ $("mlast").innerHTML=(D.meme_last||[]).map(r=>`<tr><td><div>${esc(r[0])}</div><div class="m">${esc(/^wallet:/.test(r[1]||"")?"add-on":r[1])} · ${esc(ago(r[5]))}</div></td><td class="num">${pcs(r[3]!=null?r[3]:r[2])}<div class="m">${r[3]!=null?"real":"paper"}</div></td><td class="m">${esc(String(r[4]||"").replace(/_/g," "))}</td></tr>`).join("");
+ const MR=D.meme_running||{};
+ $("mrun").innerHTML=Object.values(MR).map(v=>`<tr><td><div>${esc(v[0])}</div><div class="m" style="white-space:normal">${esc(v[2])}</div></td><td><span class="pill ${cls(v[1])}">${esc(v[1].split(" (")[0])}</span></td></tr>`).join("");
+ $("mtest").innerHTML=(D.meme_tests||[]).map(c=>`<tr><td class="num m">${esc(c[0])}</td><td><div>${esc(c[1])}</div><div class="m" style="white-space:normal">${esc(c[2])}</div></td><td><span class="pill ${/FAIL/.test(c[2])?"fail":/^NO/.test(c[2])?"fail":"col"}">${/FAIL/.test(c[2])?"FAIL":/^NO/.test(c[2])?"NO":"DONE"}</span></td></tr>`).join("");
 }
 load();setInterval(load,5*60*1000);
 }
