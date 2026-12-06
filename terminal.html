@@ -55,7 +55,13 @@ button{font:inherit;color:inherit}
 .ti .u{color:var(--up)}.ti .d{color:var(--dn)}
 
 /* grid */
-main{padding:8px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;max-width:1900px;margin:0 auto}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.views{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{display:grid;padding:8px;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;width:100%;max-width:1900px;margin:0 auto;align-content:start}
+.view[hidden]{display:none}
+.keys a[aria-selected=true]{background:var(--amber);color:#000}
+.keys a[aria-selected=true] b{background:#000;color:var(--amber)}
+.v-map.big #p-mon{display:none}.v-map.big .p-map{grid-column:span 12}
 .panel{background:var(--panel);border:1px solid var(--line);grid-column:span 4;display:flex;flex-direction:column;min-height:0}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
 .panel>header{display:flex;align-items:center;gap:8px;background:var(--bar);border-bottom:1px solid var(--line);padding:4px 8px;color:var(--amber);font-weight:600;letter-spacing:.07em;text-transform:uppercase;font-size:11.5px}
@@ -93,9 +99,6 @@ main{padding:8px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap
 .status b{color:var(--amber2);font-weight:500}
 .lg i{display:inline-block;width:8px;height:8px;margin:0 5px 0 0;vertical-align:baseline}
 .ramp{display:inline-block;width:64px;height:7px;background:linear-gradient(90deg,#b45309,#ffb020,#fff3c4);vertical-align:middle;margin:0 5px}
-.p-map.big{grid-column:span 12}
-.p-map.big .mapwrap{height:calc(100vh - 215px);min-height:420px}
-
 /* tables and bars */
 table{width:100%;border-collapse:collapse}
 td,th{padding:3px 6px;border-top:1px solid var(--line2);vertical-align:top;text-align:left;font-weight:400}
@@ -124,16 +127,33 @@ th{color:var(--dim);font-size:10.5px;letter-spacing:.06em;text-transform:upperca
 .leg{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;color:var(--mute);font-size:11px}
 .leg b{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
 .leg em{font-style:normal;color:var(--txt)}.leg .xt{color:var(--amber2)}
-footer{padding:12px 10px 40px;color:var(--mute);font-size:11px;max-width:1900px;margin:0 auto;border-top:1px solid var(--line2)}
+footer{padding:6px 10px;color:var(--mute);font-size:11px;max-width:1900px;margin:0 auto;border-top:1px solid var(--line2)}
 footer b{color:var(--amber2);font-weight:500}
 
-@media(max-width:1180px){.p-map,.p-map.big{grid-column:span 12}.c4,.c3{grid-column:span 6}.c5,.c6,.c7,.c8{grid-column:span 12}}
-@media(max-width:720px){main{padding:6px;gap:6px}.panel,.c3,.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.mapwrap{height:62vh;min-height:360px}.clk{display:none}.keys .msg{display:none}.fig{height:180px}.p-map.big .mapwrap{height:calc(100vh - 230px)}.btn{padding:6px 10px}}
+@media(max-width:1180px){.p-map,.c4,.c3{grid-column:span 6}.c5,.c6,.c7,.c8{grid-column:span 12}}
+@media(max-width:720px){.view{padding:6px;gap:6px}.panel,.c3,.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.mapwrap{height:62vh;min-height:360px}.clk{display:none}.keys .msg{display:none}.fig{height:180px}.btn{padding:6px 10px}}
+
+/* desktop: every page fits the screen, panels scroll inside */
+@media(min-width:1181px) and (min-height:600px){
+ .app{height:100vh;height:100dvh;overflow:hidden}
+ .top{position:static;flex:none}
+ .views{overflow:hidden}
+ .view{flex:1;min-height:0;align-content:stretch;grid-auto-rows:minmax(0,1fr)}
+ .v-rows2{grid-template-rows:repeat(2,minmax(0,1fr))}
+ .v-rows3{grid-template-rows:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr)}
+ .panel{min-height:0;overflow:hidden}
+ .panel>.body{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .panel .fig{flex:1;height:auto;min-height:110px}
+ .panel .list{max-height:none;flex:1;min-height:0}
+ .mapwrap{flex:1;height:auto;min-height:0}
+ .foot{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.tape{overflow-x:auto}}
 </style>
 </head>
 <body>
 <h1 class="sr">MMT Terminal, live planes, ships and paper trades</h1>
+<div class="app">
 <div class="top">
  <div class="bar1">
   <div class="logo">MMT</div>
@@ -141,13 +161,14 @@ footer b{color:var(--amber2);font-weight:500}
   <div class="clk" aria-hidden="true"><span>UTC <b id="cU">--:--:--</b></span><span>NY <b id="cN">--:--</b></span><span>PRG <b id="cP">--:--</b></span></div>
   <div class="stat"><span class="dot" id="dot"></span><span id="upd">LOADING SNAPSHOT</span><span class="tag">PAPER ONLY</span><button class="btn" id="lo" type="button">Log out</button></div>
  </div>
- <nav class="keys" aria-label="Panels"><a href="#p-map"><b>1</b>MAP</a><a href="#p-memes"><b>2</b>MEMES</a><a href="#p-world"><b>3</b>WORLD</a><a href="#p-news"><b>4</b>NEWS</a><a href="#p-mkts"><b>5</b>MARKETS</a><a href="#p-bots"><b>6</b>BOTS</a><a href="#p-tests"><b>7</b>TESTS</a><span class="msg" id="msg">/ command &nbsp; P S A R X keys</span></nav>
+ <nav class="keys" aria-label="Pages" role="tablist"><a href="#map" data-go="map" role="tab"><b>1</b>MAP</a><a href="#memes" data-go="memes" role="tab"><b>2</b>MEMECOINS</a><a href="#world" data-go="world" role="tab"><b>3</b>WORLD</a><a href="#news" data-go="news" role="tab"><b>4</b>NEWS</a><a href="#markets" data-go="markets" role="tab"><b>5</b>MARKETS</a><a href="#bots" data-go="bots" role="tab"><b>6</b>BOTS</a><a href="#tests" data-go="tests" role="tab"><b>7</b>TESTS</a><span class="msg" id="msg">1-7 pages &nbsp; [ ] prev next &nbsp; / command</span></nav>
  <div class="tape" aria-label="Ticker tape"><div class="tape-in" id="tape"></div></div>
 </div>
 
-<main>
+<main class="views">
+<div class="view v-map " id="v-map" data-page="map" role="tabpanel" aria-label="Map">
  <section class="panel p-map" id="p-map" aria-label="Live map">
-  <header><span class="n">1)</span>Live map<i>OPENSKY | AISSTREAM | ESRI</i></header>
+  <header><span class="n">1.1</span>Live map<i>OPENSKY | AISSTREAM | ESRI</i></header>
   <div class="tools" role="group" aria-label="Map layers and views">
    <button class="btn" id="tPlanes" aria-pressed="true"><kbd>P</kbd>Planes</button>
    <button class="btn" id="tArrows" aria-pressed="true"><kbd>R</kbd>Arrows</button>
@@ -160,44 +181,50 @@ footer b{color:var(--amber2);font-weight:500}
   <div class="mapwrap"><div id="map" role="application" aria-label="World map with planes, ships and watched areas"></div></div>
   <div class="status" id="hud"><span>LAT <b id="hLat">0.000</b> LON <b id="hLon">0.000</b></span><span>ZOOM <b id="hZ">2</b></span><span>IN VIEW <b id="hP">0</b> planes <b id="hS">0</b> ships</span><span class="lg"><span>Planes</span><span class="ramp"></span><span>low to high</span> &nbsp;<i style="background:#35d0ff"></i>ship moving <i style="background:#ff5fd2"></i>ship stopped</span><span>Zoom to 5 for heading arrows</span></div>
  </section>
-
  <section class="panel c4" id="p-mon" aria-label="Monitor">
-  <header><span class="n">2)</span>Monitor<i>SNAPSHOT EVERY 20 MIN</i></header>
+  <header><span class="n">1.2</span>Monitor<i>SNAPSHOT EVERY 20 MIN</i></header>
   <div class="body"><table class="mon" id="mon"></table>
    <div class="sub">Watched areas</div>
    <table id="areas"></table>
    <p class="note" style="margin-top:6px">Click an area to zoom. No live coverage means no volunteer receiver is listening there, it does not mean zero ships.</p>
   </div>
  </section>
-
- <section class="panel c12" id="p-memes"><header><span class="n">3)</span>Memecoin strategies<i>REAL QUOTES WHERE WE HAVE THEM</i></header><div class="body"><p class="note">Every memecoin line we run. Paper only, none has passed a test yet. Paper is the price the bot sees. Model takes off 5% round trip costs. Real quote is what a swap would have paid, measured on part of the copies.</p><div class="scroll"><table id="mlines"></table></div></div></section>
- <section class="panel c7"><header><span class="n">4)</span>Copy bot by wallet<i>30+ COPIES</i></header><div class="body"><p class="note">Average result per copy, real quote when we have it, otherwise the model number (marked model).</p><div class="scroll list"><table id="mwal"></table></div></div></section>
- <section class="panel c5"><header><span class="n">5)</span>Latest copies<i>NEWEST FIRST</i></header><div class="body"><div class="scroll list"><table id="mlast"></table></div></div></section>
- <section class="panel c6"><header><span class="n">6)</span>Memecoin tests running<i>FORWARD</i></header><div class="body"><div class="scroll list"><table id="mrun"></table></div></div></section>
- <section class="panel c6"><header><span class="n">7)</span>Memecoin tests closed<i>FROZEN RULES</i></header><div class="body"><div class="scroll list"><table id="mtest"></table></div></div></section>
-
- <section class="panel c4" id="p-world"><header><span class="n">8)</span>Planes by region<i>HOURLY, OPENSKY</i></header><div class="body"><p class="note">Planes OpenSky volunteers can see. Compare a region with itself, not with others.</p><div class="fig" id="cFl"></div><div class="leg" id="kFl"></div></div></section>
- <section class="panel c4"><header><span class="n">9)</span>Ships stopped at ports<i>HOURLY, AIS</i></header><div class="body"><p class="note">Anchored or waiting each hour, a congestion sign.</p><div class="fig" id="cSh"></div><div class="leg" id="kSh"></div></div></section>
- <section class="panel c4"><header><span class="n">10)</span>Plane mix now<i>FROM THE SNAPSHOT</i></header><div class="body"><div class="sub">By altitude</div><div id="alt"></div><div class="sub">Top origin countries</div><div id="ctry"></div></div></section>
-
- <section class="panel c8" id="p-news"><header><span class="n">11)</span>Headlines<i id="nn">FED, ECB, BOE, BBC, CNBC, COINDESK</i></header><div class="body"><div class="list"><table class="news" id="news"></table></div></div></section>
- <section class="panel c4"><header><span class="n">12)</span>Calendar<i>US DATA 08:30 NEW YORK</i></header><div class="body"><table id="up"></table></div></section>
-
- <section class="panel c4"><header><span class="n">13)</span>Chokepoint transits<i>IMF PORTWATCH</i></header><div class="body"><p class="note" id="chn">Satellite tracking, a few days behind.</p><div class="fig" id="cCh"></div><div class="leg" id="kCh"></div></div></section>
- <section class="panel c4"><header><span class="n">14)</span>Crypto paper trend lines<i>SINCE 17 NOV</i></header><div class="body"><p class="note" id="crn">BTC and ETH trend rules running forward.</p><div class="fig" id="cCr"></div><div class="leg" id="kCr"></div></div></section>
- <section class="panel c4"><header><span class="n">15)</span>HLP vault, the bar to beat<i>HYPERLIQUID</i></header><div class="body"><p class="note">Hyperliquid's own market making vault, all time profit.</p><div class="fig" id="cHlp"></div><div class="leg" id="kHlp"></div></div></section>
-
- <section class="panel c7" id="p-mkts"><header><span class="n">16)</span>Paper accounts<i>VIRTUAL 10,000 EACH</i></header><div class="body"><p class="note">Marked every weekday after the US close. Virtual money only.</p><div class="kv" id="paccs"></div><div class="fig" id="cPa"></div><div class="leg" id="kPa"></div></div></section>
- <section class="panel c5"><header><span class="n">17)</span>Forex positions now<i>TREND ACCOUNT</i></header><div class="body"><p class="note">Share of the account per currency.</p><div id="fx"></div></div></section>
-
- <section class="panel c6" id="p-bots"><header><span class="n">18)</span>Memecoin bot<i>REAL QUOTES, AFTER 2.4% COSTS</i></header><div class="body"><div class="kv" id="mmk"></div><p class="note">Daily average result per copy, last 30 days.</p><div class="fig" id="cMm"></div><div class="leg" id="kMm"></div></div></section>
- <section class="panel c6"><header><span class="n">19)</span>Running lines<i>FORWARD PAPER</i></header><div class="body"><div class="list scroll"><table id="lines"></table></div></div></section>
- <section class="panel c12"><header><span class="n">20)</span>Hyperliquid wallet copies<i>FORWARD PAPER</i></header><div class="body"><p class="note">Positions counts separate trades. With open includes trades still running.</p><div class="scroll"><table id="hl"></table></div></div></section>
-
- <section class="panel c8" id="p-tests"><header><span class="n">21)</span>Closed tests<i>RULES FROZEN BEFORE THE DATA</i></header><div class="body"><p class="note">Nothing has passed so far.</p><div class="list"><table id="closed"></table></div></div></section>
- <section class="panel c4"><header><span class="n">22)</span>Next reads<i>DATES</i></header><div class="body"><table id="dates"></table></div></section>
+</div>
+<div class="view v-memes v-rows3" id="v-memes" data-page="memes" role="tabpanel" aria-label="Memecoins" hidden>
+ <section class="panel c12"><header><span class="n">2.1</span>Memecoin strategies<i>REAL QUOTES WHERE WE HAVE THEM</i></header><div class="body"><p class="note">Every memecoin line we run. Paper only, none has passed a test yet. Paper is the price the bot sees. Model takes off 5% round trip costs. Real quote is what a swap would have paid, measured on part of the copies.</p><div class="scroll"><table id="mlines"></table></div></div></section>
+ <section class="panel c7"><header><span class="n">2.2</span>Copy bot by wallet<i>30+ COPIES</i></header><div class="body"><p class="note">Average result per copy, real quote when we have it, otherwise the model number (marked model).</p><div class="scroll list"><table id="mwal"></table></div></div></section>
+ <section class="panel c5"><header><span class="n">2.3</span>Latest copies<i>NEWEST FIRST</i></header><div class="body"><div class="scroll list"><table id="mlast"></table></div></div></section>
+ <section class="panel c6"><header><span class="n">2.4</span>Memecoin tests running<i>FORWARD</i></header><div class="body"><div class="scroll list"><table id="mrun"></table></div></div></section>
+ <section class="panel c6"><header><span class="n">2.5</span>Memecoin tests closed<i>FROZEN RULES</i></header><div class="body"><div class="scroll list"><table id="mtest"></table></div></div></section>
+</div>
+<div class="view v-world v-rows2" id="v-world" data-page="world" role="tabpanel" aria-label="World" hidden>
+ <section class="panel c6"><header><span class="n">3.1</span>Planes by region<i>HOURLY, OPENSKY</i></header><div class="body"><p class="note">Planes OpenSky volunteers can see. Compare a region with itself, not with others.</p><div class="fig" id="cFl"></div><div class="leg" id="kFl"></div></div></section>
+ <section class="panel c6"><header><span class="n">3.2</span>Ships stopped at ports<i>HOURLY, AIS</i></header><div class="body"><p class="note">Anchored or waiting each hour, a congestion sign.</p><div class="fig" id="cSh"></div><div class="leg" id="kSh"></div></div></section>
+ <section class="panel c6"><header><span class="n">3.3</span>Plane mix now<i>FROM THE SNAPSHOT</i></header><div class="body"><div class="sub">By altitude</div><div id="alt"></div><div class="sub">Top origin countries</div><div id="ctry"></div></div></section>
+ <section class="panel c6"><header><span class="n">3.4</span>Chokepoint transits<i>IMF PORTWATCH</i></header><div class="body"><p class="note" id="chn">Satellite tracking, a few days behind.</p><div class="fig" id="cCh"></div><div class="leg" id="kCh"></div></div></section>
+</div>
+<div class="view v-news " id="v-news" data-page="news" role="tabpanel" aria-label="News" hidden>
+ <section class="panel c8"><header><span class="n">4.1</span>Headlines<i id="nn">FED, ECB, BOE, BBC, CNBC, COINDESK</i></header><div class="body"><div class="list"><table class="news" id="news"></table></div></div></section>
+ <section class="panel c4"><header><span class="n">4.2</span>Calendar<i>US DATA 08:30 NEW YORK</i></header><div class="body"><table id="up"></table></div></section>
+</div>
+<div class="view v-markets v-rows2" id="v-markets" data-page="markets" role="tabpanel" aria-label="Markets" hidden>
+ <section class="panel c7"><header><span class="n">5.1</span>Paper accounts<i>VIRTUAL 10,000 EACH</i></header><div class="body"><p class="note">Marked every weekday after the US close. Virtual money only.</p><div class="kv" id="paccs"></div><div class="fig" id="cPa"></div><div class="leg" id="kPa"></div></div></section>
+ <section class="panel c5"><header><span class="n">5.2</span>Forex positions now<i>TREND ACCOUNT</i></header><div class="body"><p class="note">Share of the account per currency.</p><div id="fx"></div></div></section>
+ <section class="panel c6"><header><span class="n">5.3</span>Crypto paper trend lines<i>SINCE 17 NOV</i></header><div class="body"><p class="note" id="crn">BTC and ETH trend rules running forward.</p><div class="fig" id="cCr"></div><div class="leg" id="kCr"></div></div></section>
+ <section class="panel c6"><header><span class="n">5.4</span>HLP vault, the bar to beat<i>HYPERLIQUID</i></header><div class="body"><p class="note">Hyperliquid's own market making vault, all time profit.</p><div class="fig" id="cHlp"></div><div class="leg" id="kHlp"></div></div></section>
+</div>
+<div class="view v-bots v-rows2" id="v-bots" data-page="bots" role="tabpanel" aria-label="Bots" hidden>
+ <section class="panel c6"><header><span class="n">6.1</span>Memecoin bot<i>REAL QUOTES, AFTER 2.4% COSTS</i></header><div class="body"><div class="kv" id="mmk"></div><p class="note">Daily average result per copy, last 30 days.</p><div class="fig" id="cMm"></div><div class="leg" id="kMm"></div></div></section>
+ <section class="panel c6"><header><span class="n">6.2</span>Running lines<i>FORWARD PAPER</i></header><div class="body"><div class="list scroll"><table id="lines"></table></div></div></section>
+ <section class="panel c12"><header><span class="n">6.3</span>Hyperliquid wallet copies<i>FORWARD PAPER</i></header><div class="body"><p class="note">Positions counts separate trades. With open includes trades still running.</p><div class="scroll"><table id="hl"></table></div></div></section>
+</div>
+<div class="view v-tests " id="v-tests" data-page="tests" role="tabpanel" aria-label="Tests" hidden>
+ <section class="panel c8"><header><span class="n">7.1</span>Closed tests<i>RULES FROZEN BEFORE THE DATA</i></header><div class="body"><p class="note">Nothing has passed so far.</p><div class="list"><table id="closed"></table></div></div></section>
+ <section class="panel c4"><header><span class="n">7.2</span>Next reads<i>DATES</i></header><div class="body"><table id="dates"></table></div></section>
+</div>
 </main>
-<footer><b>Context, not signals.</b> Public data, not complete, not live to the second. Planes are only those seen by volunteer receivers, ships come from volunteer AIS receivers, so some areas show no coverage. Data: OpenSky, aisstream, IMF PortWatch, FRED, Binance, Hyperliquid, public RSS feeds. Map tiles: Esri. Paper trading research, not financial advice.</footer>
+<footer class="foot"><b>Context, not signals.</b> Public data, not complete, not live to the second. Planes are only those seen by volunteer receivers, ships come from volunteer AIS receivers, so some areas show no coverage. Data: OpenSky, aisstream, IMF PortWatch, FRED, Binance, Hyperliquid, public RSS feeds. Map tiles: Esri. Paper trading research, not financial advice.</footer>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="auth.js"></script>
@@ -218,7 +245,7 @@ const RAMP=a=>{const t=Math.max(0,Math.min(1,a/12000)),m=(x,y,k)=>Math.round(x+(
 const tfmt=t=>{const d=new Date(t*1000);return String(d.getUTCDate()).padStart(2,"0")+"/"+String(d.getUTCMonth()+1).padStart(2,"0")+" "+String(d.getUTCHours()).padStart(2,"0")+"h"};
 const dfmt=t=>{const d=new Date(t*1000);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
 const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<1?"now":m<60?m+"m":m<2880?Math.round(m/60)+"h":Math.round(m/1440)+"d"};
-const toast=t=>{$("msg").textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>{$("msg").textContent="/ command   P S A R X keys"},3500)};
+const toast=t=>{$("msg").textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>{$("msg").textContent="1-7 pages   [ ] prev next   / command"},3500)};
 
 /* ---------- map ---------- */
 const map=L.map("map",{preferCanvas:true,worldCopyJump:true,minZoom:2,zoomSnap:.5}).setView([28,12],2.5);
@@ -257,7 +284,7 @@ function setLayer(k,on){
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const view=b=>reduce?map.fitBounds(b,{animate:false}):map.flyToBounds(b,{duration:.8});
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>view(VIEWS[b.dataset.view])));
-function expand(on){const p=$("p-map");p.classList.toggle("big",on);$("tBig").setAttribute("aria-pressed",on);$("tBig").lastChild.textContent=on?"Shrink":"Expand";setTimeout(()=>{map.invalidateSize();layers()},60);if(on)p.scrollIntoView({block:"start"})}
+function expand(on){$("v-map").classList.toggle("big",on);$("tBig").setAttribute("aria-pressed",on);$("tBig").lastChild.textContent=on?"Shrink":"Expand";setTimeout(()=>{map.invalidateSize();layers()},30)}
 $("tBig").addEventListener("click",()=>expand($("tBig").getAttribute("aria-pressed")!=="true"));
 
 /* ---------- small helpers ---------- */
@@ -388,8 +415,21 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&snapAt&&D
 
 /* ---------- command line and keys ---------- */
 const logout=()=>{MMTAuth.logout();location.replace("index.html")};$("lo").addEventListener("click",logout);
-const go=id=>{const el=$(id);if(el)el.scrollIntoView({block:"start"})};
-const CMD={MAP:()=>go("p-map"),MEMES:()=>go("p-memes"),MEMECOINS:()=>go("p-memes"),WORLD:()=>go("p-world"),NEWS:()=>go("p-news"),MARKETS:()=>go("p-mkts"),MKTS:()=>go("p-mkts"),BOTS:()=>go("p-bots"),TESTS:()=>go("p-tests"),
+const PAGES=[...document.querySelectorAll(".view")].map(v=>v.dataset.page);
+const PG={"p-map":"map","p-memes":"memes","p-world":"world","p-news":"news","p-mkts":"markets","p-bots":"bots","p-tests":"tests"};
+let cur="";
+function show(p,push){if(!PAGES.includes(p))p="map";if(p===cur)return;cur=p;
+ document.querySelectorAll(".view").forEach(v=>v.hidden=v.dataset.page!==p);
+ document.querySelectorAll(".keys [data-go]").forEach(a=>{const on=a.dataset.go===p;a.setAttribute("aria-selected",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ document.title="MMT | "+p.toUpperCase();window.scrollTo(0,0);
+ if(push!==false&&location.hash!=="#"+p)history.replaceState(null,"","#"+p);
+ if(p==="map"){map.invalidateSize();layers()}}
+const go=id=>show(PG[id]||id);
+document.querySelectorAll(".keys [data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();show(a.dataset.go)}));
+window.addEventListener("hashchange",()=>show(location.hash.slice(1),false));
+show(location.hash.slice(1)||"map",false);
+const step=d=>show(PAGES[(PAGES.indexOf(cur)+d+PAGES.length)%PAGES.length]);
+const CMD={MAP:()=>go("p-map"),MEMES:()=>go("p-memes"),MEMECOINS:()=>go("p-memes"),WORLD:()=>go("p-world"),NEWS:()=>go("p-news"),MARKETS:()=>go("p-mkts"),MKTS:()=>go("p-mkts"),BOTS:()=>go("p-bots"),NEXT:()=>step(1),PREV:()=>step(-1),TESTS:()=>go("p-tests"),
  PLANES:()=>setLayer("planes",!st.planes),SHIPS:()=>setLayer("ships",!st.ships),AREAS:()=>setLayer("areas",!st.areas),ARROWS:()=>setLayer("arrows",!st.arrows),EXPAND:()=>expand(true),SHRINK:()=>expand(false),REFRESH:()=>load(),LOGOUT:logout};
 const flyArea=k=>{go("p-map");view(BOX[k])};
 Object.keys(VIEWS).forEach(k=>CMD[k]=()=>{go("p-map");view(VIEWS[k])});
@@ -404,7 +444,8 @@ document.addEventListener("keydown",e=>{
  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")){if(e.key==="Escape")t.blur();return}
  const k=e.key.toLowerCase();
  if(k==="/"){e.preventDefault();$("cmd").focus();return}
- const m={1:"p-map",2:"p-memes",3:"p-world",4:"p-news",5:"p-mkts",6:"p-bots",7:"p-tests"}[k];if(m){go(m);return}
+ const m=PAGES[Number(k)-1];if(/^[1-9]$/.test(k)&&m){show(m);return}
+ if(k==="["){step(-1);return}if(k==="]"){step(1);return}
  if(k==="p")setLayer("planes",!st.planes);else if(k==="s")setLayer("ships",!st.ships);else if(k==="a")setLayer("areas",!st.areas);else if(k==="r")setLayer("arrows",!st.arrows);else if(k==="x")expand($("tBig").getAttribute("aria-pressed")!=="true");
  else if(k==="escape")expand(false)});
 })();
