@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex,nofollow">
+<script>try{if(!localStorage.getItem("mmt_session"))location.replace("index.html")}catch(e){}</script>
+<title>MMT Terminal | live</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading terminal for a research lab. Dense, numbers first, honest labels.
+   LOOK: black screen, amber text, thin grey rules, green and red only for gains and losses.
+   LAYOUT: top command bar, key row, ticker tape, then a grid of numbered panels with the live map in the middle. */
+:root{--bg:#000;--panel:#050505;--bar:#120d05;--line:#2a2a2a;--line2:#1a1a1a;--amber:#ffa028;--amber2:#ffc266;--dim:#8f7a55;--txt:#e8e2d6;--mute:#7d7d7d;--up:#3ddc84;--dn:#ff4d4d;--cy:#35d0ff;--mg:#ff5fd2;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:112px}
+body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.45 var(--mono);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:1px solid var(--amber);outline-offset:1px}
+button{font:inherit;color:inherit}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:1000;background:#000;border-bottom:1px solid var(--amber)}
+.bar1{display:flex;align-items:stretch;gap:0;min-height:34px;flex-wrap:wrap}
+.logo{background:var(--amber);color:#000;font-weight:700;letter-spacing:.08em;padding:0 12px;display:flex;align-items:center;font-size:13px}
+.cmdf{display:flex;align-items:center;flex:1 1 280px;border-right:1px solid var(--line);padding:0 10px;gap:8px;background:#0a0804}
+.cmdf .pr{color:var(--amber)}
+.cmdf input{flex:1;background:transparent;border:0;color:var(--amber2);font:500 13px var(--mono);outline:0;min-width:0;padding:8px 0;text-transform:uppercase}
+.cmdf input::placeholder{color:#6b5a3a;text-transform:none}
+.cmdf button{background:var(--amber);color:#000;border:0;font-weight:700;padding:3px 10px;cursor:pointer;letter-spacing:.06em}
+.cmdf:focus-within{box-shadow:inset 0 -2px 0 var(--amber)}
+.clk{display:flex;align-items:center;gap:14px;padding:0 12px;color:var(--dim);border-right:1px solid var(--line);white-space:nowrap}
+.clk b{color:var(--amber2);font-weight:500}
+.stat{display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap}
+.dot{width:8px;height:8px;background:var(--up);display:inline-block}
+.dot.stale{background:transparent;border:1px solid var(--mute)}
+.dot.live{animation:blink 1.6s steps(2,start) infinite}
+@keyframes blink{50%{opacity:.25}}
+.tag{border:1px solid var(--dn);color:var(--dn);padding:0 6px;font-size:10.5px;letter-spacing:.08em}
+.keys{display:flex;overflow-x:auto;border-top:1px solid var(--line);background:#0b0803}
+.keys a{flex:none;text-decoration:none;color:var(--amber2);padding:4px 14px 4px 0;display:flex;align-items:center;gap:7px;border-right:1px solid var(--line2);font-size:11.5px;letter-spacing:.05em}
+.keys a b{background:#2a1c06;color:var(--amber);padding:4px 8px;font-weight:600}
+.keys a:hover,.keys a:focus-visible{background:#1d1406;outline:0}
+.keys .msg{margin-left:auto;padding:4px 12px;color:var(--mute);white-space:nowrap}
+.tape{overflow:hidden;border-bottom:1px solid var(--line);background:#030303;height:26px;position:relative}
+.tape-in{display:inline-flex;white-space:nowrap;animation:tape 120s linear infinite;will-change:transform}
+.tape:hover .tape-in{animation-play-state:paused}
+@keyframes tape{to{transform:translateX(-50%)}}
+.ti{padding:4px 18px;border-right:1px solid var(--line2);color:var(--txt)}
+.ti b{color:var(--amber);font-weight:600;margin-right:6px}
+.ti .u{color:var(--up)}.ti .d{color:var(--dn)}
+
+/* grid */
+main{padding:8px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;max-width:1900px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);grid-column:span 4;display:flex;flex-direction:column;min-height:0}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.panel>header{display:flex;align-items:center;gap:8px;background:var(--bar);border-bottom:1px solid var(--line);padding:4px 8px;color:var(--amber);font-weight:600;letter-spacing:.07em;text-transform:uppercase;font-size:11.5px}
+.panel>header .n{color:var(--amber2);opacity:.8}
+.panel>header i{margin-left:auto;font-style:normal;color:var(--dim);font-weight:400;letter-spacing:.04em;text-transform:none;font-size:10.5px;text-align:right}
+.body{padding:8px 10px;flex:1;min-height:0}
+.note{color:var(--mute);font-size:11px;margin:0 0 6px}
+.empty{color:var(--dim);text-align:center;padding-top:70px;letter-spacing:.06em}
+
+/* map */
+.p-map{grid-column:span 8}
+.tools{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;border-bottom:1px solid var(--line);background:#080603;align-items:center}
+.tools .sp{flex:1}
+.btn{background:#000;border:1px solid var(--line);color:var(--amber2);padding:3px 9px;cursor:pointer;font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.btn kbd{font:inherit;color:var(--dim);margin-right:5px}
+.btn[aria-pressed=true]{background:var(--amber);color:#000;border-color:var(--amber);font-weight:600}
+.btn[aria-pressed=true] kbd{color:#2a1c06}
+.btn:hover{border-color:var(--amber)}
+.mapwrap{position:relative;height:clamp(420px,64vh,760px);background:#000}
+#map{position:absolute;inset:0;background:#000;cursor:crosshair}
+.leaflet-tile-pane{filter:brightness(.82) contrast(1.08) saturate(.5)}
+.leaflet-container{font-family:var(--mono);font-size:11px;background:#000}
+.leaflet-control-zoom a{background:#000!important;color:var(--amber)!important;border:1px solid var(--line)!important;border-radius:0!important}
+.leaflet-control-attribution{background:rgba(0,0,0,.75)!important;color:var(--dim)!important;font-size:10px!important}
+.leaflet-control-attribution a{color:var(--amber2)!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0a0804;color:var(--txt);border:1px solid var(--amber);border-radius:0;box-shadow:none}
+.leaflet-popup-content{margin:8px 10px;line-height:1.5}
+.leaflet-popup-content b{color:var(--amber)}
+.leaflet-container a.leaflet-popup-close-button{color:var(--amber)}
+.plabel{background:rgba(0,0,0,.82);color:var(--amber2);border:1px solid var(--amber);border-radius:0;font:600 10px var(--mono);padding:1px 5px;box-shadow:none;letter-spacing:.04em}
+.plabel:before{display:none}
+.plabel.nc{color:var(--mute);border-color:var(--line)}
+.lowz .plabel{display:none}
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;padding:5px 10px;border-top:1px solid var(--line);background:#080603;color:var(--dim);font-size:11px}
+.status b{color:var(--amber2);font-weight:500}
+.lg i{display:inline-block;width:8px;height:8px;margin:0 5px 0 0;vertical-align:baseline}
+.ramp{display:inline-block;width:64px;height:7px;background:linear-gradient(90deg,#b45309,#ffb020,#fff3c4);vertical-align:middle;margin:0 5px}
+.p-map.big{grid-column:span 12}
+.p-map.big .mapwrap{height:calc(100vh - 215px);min-height:420px}
+
+/* tables and bars */
+table{width:100%;border-collapse:collapse}
+td,th{padding:3px 6px;border-top:1px solid var(--line2);vertical-align:top;text-align:left;font-weight:400}
+tr:first-child td,tr:first-child th{border-top:0}
+th{color:var(--dim);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.r{text-align:right;white-space:nowrap}
+.m{color:var(--mute);font-size:11px}.w{white-space:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}.am{color:var(--amber)}
+.list{max-height:330px;overflow:auto}.scroll{overflow-x:auto}
+.list::-webkit-scrollbar,.scroll::-webkit-scrollbar{width:8px;height:8px}.list::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{background:#2a2a2a}
+.news a{text-decoration:none}.news a:hover{color:var(--amber);text-decoration:underline}
+.tb{display:flex;align-items:center;gap:8px;margin:3px 0}
+.tb .l{width:96px;flex:none;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb .t{flex:1;height:8px;background:#141414;position:relative}
+.tb .t i{position:absolute;left:0;top:0;bottom:0;background:var(--amber)}
+.tb .v{width:56px;flex:none;text-align:right;color:var(--amber2)}
+.sub{color:var(--dim);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 3px}
+.sub:first-child{margin-top:0}
+.btnl{background:none;border:0;color:var(--amber2);cursor:pointer;padding:0;text-align:left;text-decoration:underline dotted}
+.btnl:hover{color:var(--amber)}
+.pill{font-weight:600;font-size:10.5px;padding:0 6px;border:1px solid var(--line);color:var(--mute);letter-spacing:.05em;display:inline-block}
+.pill.fail{color:var(--dn);border-color:#5a1d1d}.pill.run{color:var(--cy);border-color:#164a5a}.pill.col{color:var(--up);border-color:#14502e}
+.mon td{padding:4px 6px}.mon .big{font-size:15px;color:var(--txt);font-weight:500}.mon svg{width:84px;height:18px;display:block}
+.kv{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:8px}.kv>div{min-width:96px}.kv .v{font-size:19px;font-weight:500;line-height:1.2}
+.fig{position:relative;height:200px;cursor:crosshair}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;color:var(--mute);font-size:11px}
+.leg b{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
+.leg em{font-style:normal;color:var(--txt)}.leg .xt{color:var(--amber2)}
+footer{padding:12px 10px 40px;color:var(--mute);font-size:11px;max-width:1900px;margin:0 auto;border-top:1px solid var(--line2)}
+footer b{color:var(--amber2);font-weight:500}
+
+@media(max-width:1180px){.p-map,.p-map.big{grid-column:span 12}.c4,.c3{grid-column:span 6}.c5,.c6,.c7,.c8{grid-column:span 12}}
+@media(max-width:720px){main{padding:6px;gap:6px}.panel,.c3,.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.mapwrap{height:62vh;min-height:360px}.clk{display:none}.keys .msg{display:none}.fig{height:180px}.p-map.big .mapwrap{height:calc(100vh - 230px)}.btn{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.tape{overflow-x:auto}}
+</style>
+</head>
+<body>
+<h1 class="sr">MMT Terminal, live planes, ships and paper trades</h1>
+<div class="top">
+ <div class="bar1">
+  <div class="logo">MMT</div>
+  <form class="cmdf" id="cmdf" autocomplete="off"><label class="sr" for="cmd">Command</label><span class="pr">&gt;</span><input id="cmd" list="cmds" spellcheck="false" placeholder="type a command, press / to focus: HORMUZ, USA, PLANES, NEWS" maxlength="40"><datalist id="cmds"></datalist><button type="submit">GO</button></form>
+  <div class="clk" aria-hidden="true"><span>UTC <b id="cU">--:--:--</b></span><span>NY <b id="cN">--:--</b></span><span>PRG <b id="cP">--:--</b></span></div>
+  <div class="stat"><span class="dot" id="dot"></span><span id="upd">LOADING SNAPSHOT</span><span class="tag">PAPER ONLY</span><button class="btn" id="lo" type="button">Log out</button></div>
+ </div>
+ <nav class="keys" aria-label="Panels"><a href="#p-map"><b>1</b>MAP</a><a href="#p-memes"><b>2</b>MEMES</a><a href="#p-world"><b>3</b>WORLD</a><a href="#p-news"><b>4</b>NEWS</a><a href="#p-mkts"><b>5</b>MARKETS</a><a href="#p-bots"><b>6</b>BOTS</a><a href="#p-tests"><b>7</b>TESTS</a><span class="msg" id="msg">/ command &nbsp; P S A R X keys</span></nav>
+ <div class="tape" aria-label="Ticker tape"><div class="tape-in" id="tape"></div></div>
+</div>
+
+<main>
+ <section class="panel p-map" id="p-map" aria-label="Live map">
+  <header><span class="n">1)</span>Live map<i>OPENSKY | AISSTREAM | ESRI</i></header>
+  <div class="tools" role="group" aria-label="Map layers and views">
+   <button class="btn" id="tPlanes" aria-pressed="true"><kbd>P</kbd>Planes</button>
+   <button class="btn" id="tArrows" aria-pressed="true"><kbd>R</kbd>Arrows</button>
+   <button class="btn" id="tShips" aria-pressed="true"><kbd>S</kbd>Ships</button>
+   <button class="btn" id="tPorts" aria-pressed="true"><kbd>A</kbd>Areas</button>
+   <span class="sp"></span>
+   <button class="btn" data-view="WORLD">World</button><button class="btn" data-view="USA">USA</button><button class="btn" data-view="EUROPE">Europe</button><button class="btn" data-view="ASIA">Asia</button><button class="btn" data-view="GULF">Gulf</button>
+   <button class="btn" id="tBig" aria-pressed="false"><kbd>X</kbd>Expand</button>
+  </div>
+  <div class="mapwrap"><div id="map" role="application" aria-label="World map with planes, ships and watched areas"></div></div>
+  <div class="status" id="hud"><span>LAT <b id="hLat">0.000</b> LON <b id="hLon">0.000</b></span><span>ZOOM <b id="hZ">2</b></span><span>IN VIEW <b id="hP">0</b> planes <b id="hS">0</b> ships</span><span class="lg"><span>Planes</span><span class="ramp"></span><span>low to high</span> &nbsp;<i style="background:#35d0ff"></i>ship moving <i style="background:#ff5fd2"></i>ship stopped</span><span>Zoom to 5 for heading arrows</span></div>
+ </section>
+
+ <section class="panel c4" id="p-mon" aria-label="Monitor">
+  <header><span class="n">2)</span>Monitor<i>SNAPSHOT EVERY 20 MIN</i></header>
+  <div class="body"><table class="mon" id="mon"></table>
+   <div class="sub">Watched areas</div>
+   <table id="areas"></table>
+   <p class="note" style="margin-top:6px">Click an area to zoom. No live coverage means no volunteer receiver is listening there, it does not mean zero ships.</p>
+  </div>
+ </section>
+
+ <section class="panel c12" id="p-memes"><header><span class="n">3)</span>Memecoin strategies<i>REAL QUOTES WHERE WE HAVE THEM</i></header><div class="body"><p class="note">Every memecoin line we run. Paper only, none has passed a test yet. Paper is the price the bot sees. Model takes off 5% round trip costs. Real quote is what a swap would have paid, measured on part of the copies.</p><div class="scroll"><table id="mlines"></table></div></div></section>
+ <section class="panel c7"><header><span class="n">4)</span>Copy bot by wallet<i>30+ COPIES</i></header><div class="body"><p class="note">Average result per copy, real quote when we have it, otherwise the model number (marked model).</p><div class="scroll list"><table id="mwal"></table></div></div></section>
+ <section class="panel c5"><header><span class="n">5)</span>Latest copies<i>NEWEST FIRST</i></header><div class="body"><div class="scroll list"><table id="mlast"></table></div></div></section>
+ <section class="panel c6"><header><span class="n">6)</span>Memecoin tests running<i>FORWARD</i></header><div class="body"><div class="scroll list"><table id="mrun"></table></div></div></section>
+ <section class="panel c6"><header><span class="n">7)</span>Memecoin tests closed<i>FROZEN RULES</i></header><div class="body"><div class="scroll list"><table id="mtest"></table></div></div></section>
+
+ <section class="panel c4" id="p-world"><header><span class="n">8)</span>Planes by region<i>HOURLY, OPENSKY</i></header><div class="body"><p class="note">Planes OpenSky volunteers can see. Compare a region with itself, not with others.</p><div class="fig" id="cFl"></div><div class="leg" id="kFl"></div></div></section>
+ <section class="panel c4"><header><span class="n">9)</span>Ships stopped at ports<i>HOURLY, AIS</i></header><div class="body"><p class="note">Anchored or waiting each hour, a congestion sign.</p><div class="fig" id="cSh"></div><div class="leg" id="kSh"></div></div></section>
+ <section class="panel c4"><header><span class="n">10)</span>Plane mix now<i>FROM THE SNAPSHOT</i></header><div class="body"><div class="sub">By altitude</div><div id="alt"></div><div class="sub">Top origin countries</div><div id="ctry"></div></div></section>
+
+ <section class="panel c8" id="p-news"><header><span class="n">11)</span>Headlines<i id="nn">FED, ECB, BOE, BBC, CNBC, COINDESK</i></header><div class="body"><div class="list"><table class="news" id="news"></table></div></div></section>
+ <section class="panel c4"><header><span class="n">12)</span>Calendar<i>US DATA 08:30 NEW YORK</i></header><div class="body"><table id="up"></table></div></section>
+
+ <section class="panel c4"><header><span class="n">13)</span>Chokepoint transits<i>IMF PORTWATCH</i></header><div class="body"><p class="note" id="chn">Satellite tracking, a few days behind.</p><div class="fig" id="cCh"></div><div class="leg" id="kCh"></div></div></section>
+ <section class="panel c4"><header><span class="n">14)</span>Crypto paper trend lines<i>SINCE 17 NOV</i></header><div class="body"><p class="note" id="crn">BTC and ETH trend rules running forward.</p><div class="fig" id="cCr"></div><div class="leg" id="kCr"></div></div></section>
+ <section class="panel c4"><header><span class="n">15)</span>HLP vault, the bar to beat<i>HYPERLIQUID</i></header><div class="body"><p class="note">Hyperliquid's own market making vault, all time profit.</p><div class="fig" id="cHlp"></div><div class="leg" id="kHlp"></div></div></section>
+
+ <section class="panel c7" id="p-mkts"><header><span class="n">16)</span>Paper accounts<i>VIRTUAL 10,000 EACH</i></header><div class="body"><p class="note">Marked every weekday after the US close. Virtual money only.</p><div class="kv" id="paccs"></div><div class="fig" id="cPa"></div><div class="leg" id="kPa"></div></div></section>
+ <section class="panel c5"><header><span class="n">17)</span>Forex positions now<i>TREND ACCOUNT</i></header><div class="body"><p class="note">Share of the account per currency.</p><div id="fx"></div></div></section>
+
+ <section class="panel c6" id="p-bots"><header><span class="n">18)</span>Memecoin bot<i>REAL QUOTES, AFTER 2.4% COSTS</i></header><div class="body"><div class="kv" id="mmk"></div><p class="note">Daily average result per copy, last 30 days.</p><div class="fig" id="cMm"></div><div class="leg" id="kMm"></div></div></section>
+ <section class="panel c6"><header><span class="n">19)</span>Running lines<i>FORWARD PAPER</i></header><div class="body"><div class="list scroll"><table id="lines"></table></div></div></section>
+ <section class="panel c12"><header><span class="n">20)</span>Hyperliquid wallet copies<i>FORWARD PAPER</i></header><div class="body"><p class="note">Positions counts separate trades. With open includes trades still running.</p><div class="scroll"><table id="hl"></table></div></div></section>
+
+ <section class="panel c8" id="p-tests"><header><span class="n">21)</span>Closed tests<i>RULES FROZEN BEFORE THE DATA</i></header><div class="body"><p class="note">Nothing has passed so far.</p><div class="list"><table id="closed"></table></div></div></section>
+ <section class="panel c4"><header><span class="n">22)</span>Next reads<i>DATES</i></header><div class="body"><table id="dates"></table></div></section>
+</main>
+<footer><b>Context, not signals.</b> Public data, not complete, not live to the second. Planes are only those seen by volunteer receivers, ships come from volunteer AIS receivers, so some areas show no coverage. Data: OpenSky, aisstream, IMF PortWatch, FRED, Binance, Hyperliquid, public RSS feeds. Map tiles: Esri. Paper trading research, not financial advice.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="auth.js"></script>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=v=>Math.round(v).toLocaleString("en");
+const sg=v=>(v<0?"−":"")+Math.abs(Math.round(v)).toLocaleString("en");
+const pc=(v,d)=>(v<0?"−":"+")+Math.abs(v*100).toFixed(d==null?2:d)+"%";
+const num=v=>typeof v==="number"&&isFinite(v);
+const COL=["#ffa028","#35d0ff","#3ddc84","#ff5fd2","#e8e2d6","#ffe14d"];
+const NAMES={usa:"USA",europe:"Europe",china:"China",gulf:"Gulf",east_asia_ex_china:"Japan/Korea",world:"World",rotterdam:"Rotterdam",singapore_strait:"Singapore",shanghai_ningbo:"Shanghai",la_long_beach:"LA/Long Beach",suez:"Suez",panama:"Panama",hormuz:"Hormuz",english_channel:"Channel"};
+const BOX={rotterdam:[[51.8,3.6],[52.1,4.6]],singapore_strait:[[1.0,103.4],[1.5,104.3]],shanghai_ningbo:[[29.7,121.5],[31.6,122.6]],la_long_beach:[[33.5,-118.5],[33.9,-118]],suez:[[29.8,32.2],[31.4,32.7]],panama:[[8.8,-80],[9.5,-79.4]],hormuz:[[25.8,55.8],[27,57]],english_channel:[[50,-2],[51.2,1.8]]};
+const VIEWS={WORLD:[[-50,-170],[72,175]],USA:[[22,-128],[50,-65]],EUROPE:[[34,-12],[62,32]],ASIA:[[-8,70],[48,148]],GULF:[[20,46],[31,62]],CHINA:[[18,98],[42,126]]};
+const RAMP=a=>{const t=Math.max(0,Math.min(1,a/12000)),m=(x,y,k)=>Math.round(x+(y-x)*k);return t<.5?`rgb(${m(180,255,t*2)},${m(83,176,t*2)},${m(9,32,t*2)})`:`rgb(255,${m(176,243,(t-.5)*2)},${m(32,196,(t-.5)*2)})`};
+const tfmt=t=>{const d=new Date(t*1000);return String(d.getUTCDate()).padStart(2,"0")+"/"+String(d.getUTCMonth()+1).padStart(2,"0")+" "+String(d.getUTCHours()).padStart(2,"0")+"h"};
+const dfmt=t=>{const d=new Date(t*1000);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
+const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<1?"now":m<60?m+"m":m<2880?Math.round(m/60)+"h":Math.round(m/1440)+"d"};
+const toast=t=>{$("msg").textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>{$("msg").textContent="/ command   P S A R X keys"},3500)};
+
+/* ---------- map ---------- */
+const map=L.map("map",{preferCanvas:true,worldCopyJump:true,minZoom:2,zoomSnap:.5}).setView([28,12],2.5);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Tiles &copy; Esri | OpenSky, aisstream"}).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,opacity:.55}).addTo(map);
+const rend=L.canvas({padding:.3}),gP=L.layerGroup(),gA=L.layerGroup().addTo(map),gS=L.layerGroup().addTo(map),gB=L.layerGroup().addTo(map);
+gP.addTo(map);
+const st={planes:true,arrows:true,ships:true,areas:true};
+let P=[],S=[],D=null;
+const pop=p=>`<b>${esc(p[4]||"no callsign")}</b><br>${esc(p[5])}<br>${fmt(p[2])} m / ${fmt(p[2]*3.281)} ft<br>heading ${esc(p[3])}°`;
+const inB=(b,lon,lat)=>{if(lat<b.s||lat>b.n)return false;const span=b.e-b.w;if(span>=360)return true;return((lon-b.w)%360+360)%360<=span};
+const bnds=pad=>{const b=map.getBounds(),h=(b.getNorth()-b.getSouth())*pad,w=(b.getEast()-b.getWest())*pad;return{s:b.getSouth()-h,n:b.getNorth()+h,w:b.getWest()-w,e:b.getEast()+w}};
+function layers(){
+ const z=map.getZoom(),arrows=st.planes&&st.arrows&&z>=5;
+ if(st.planes&&!arrows){if(!map.hasLayer(gP))map.addLayer(gP)}else if(map.hasLayer(gP))map.removeLayer(gP);
+ gA.clearLayers();
+ if(arrows){const b=bnds(.1),c=map.getCenter(),vis=[];
+  for(const p of P)if(inB(b,p[0],p[1])){const dx=p[0]-c.lng,dy=p[1]-c.lat;vis.push([dx*dx+dy*dy,p])}
+  vis.sort((x,y)=>x[0]-y[0]);
+  for(const [,p] of vis.slice(0,900)){
+   const ic=L.divIcon({className:"",iconSize:[18,18],iconAnchor:[9,9],html:`<svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(${Number(p[3])||0}deg)"><path d="M9 1 L12.5 15 L9 12.5 L5.5 15 Z" fill="${RAMP(p[2])}" stroke="#000" stroke-width=".8"/></svg>`});
+   L.marker([p[1],p[0]],{icon:ic,keyboard:false}).bindPopup(()=>pop(p)).addTo(gA)}}
+ $("map").parentNode.classList.toggle("lowz",z<4);
+ hud();
+}
+function hud(){const b=bnds(0);let np=0,ns=0;if(st.planes)for(const p of P)if(inB(b,p[0],p[1]))np++;if(st.ships)for(const s of S)if(inB(b,s[0],s[1]))ns++;
+ $("hP").textContent=fmt(np);$("hS").textContent=fmt(ns);$("hZ").textContent=map.getZoom()}
+map.on("zoomend moveend",layers);
+map.on("mousemove",e=>{$("hLat").textContent=e.latlng.lat.toFixed(3);let lo=((e.latlng.lng+180)%360+360)%360-180;$("hLon").textContent=lo.toFixed(3)});
+function setLayer(k,on){
+ st[k]=on;const id={planes:"tPlanes",arrows:"tArrows",ships:"tShips",areas:"tPorts"}[k];$(id).setAttribute("aria-pressed",on);
+ if(k==="ships")on?map.addLayer(gS):map.removeLayer(gS);
+ if(k==="areas")on?map.addLayer(gB):map.removeLayer(gB);
+ if(k==="planes"||k==="arrows")layers();else hud()}
+[["tPlanes","planes"],["tArrows","arrows"],["tShips","ships"],["tPorts","areas"]].forEach(([id,k])=>$(id).addEventListener("click",()=>setLayer(k,!st[k])));
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const view=b=>reduce?map.fitBounds(b,{animate:false}):map.flyToBounds(b,{duration:.8});
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>view(VIEWS[b.dataset.view])));
+function expand(on){const p=$("p-map");p.classList.toggle("big",on);$("tBig").setAttribute("aria-pressed",on);$("tBig").lastChild.textContent=on?"Shrink":"Expand";setTimeout(()=>{map.invalidateSize();layers()},60);if(on)p.scrollIntoView({block:"start"})}
+$("tBig").addEventListener("click",()=>expand($("tBig").getAttribute("aria-pressed")!=="true"));
+
+/* ---------- small helpers ---------- */
+function spark(vals,col){vals=vals.filter(num);if(vals.length<2)return"";const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
+ return `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><polyline fill="none" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke" points="${vals.map((v,i)=>`${(i/(vals.length-1)*100).toFixed(1)},${(18-(v-mn)/r*16).toFixed(1)}`).join(" ")}"/></svg>`}
+function bars(rows,fmtv){const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(r=>`<div class="tb"><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="t"><i style="width:${(r[1]/mx*100).toFixed(1)}%"></i></span><span class="v">${esc(fmtv?fmtv(r[1]):fmt(r[1]))}</span></div>`).join("")}
+function mkChart(el,keysEl,unit){
+ let ser=[],nm=[],xs=[],hi=null;const P2=46;
+ function draw(){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const all=[];ser.forEach(s=>s.forEach(v=>{if(num(v))all.push(v)}));
+  if(!all.length){el.innerHTML='<div class="empty">COLLECTING, NOTHING TO DRAW YET</div>';return}
+  let mn=Math.min(...all),mx=Math.max(...all);if(mx===mn){mx+=1;mn-=1}
+  const n=Math.max(...ser.map(s=>s.length)),X=i=>P2+(W-P2-8)*(n<2?.5:i/(n-1)),Y=v=>8+(H-26)*(1-(v-mn)/(mx-mn));
+  const f=v=>(Math.abs(v)>=1e5?Math.round(v/1e3)+"k":Math.abs(mx-mn)<20?v.toFixed(1):sg(v)).replace("-","−")+(unit||"");draw.f=f;
+  let g=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(const t of [0,.5,1]){const v=mn+(mx-mn)*t;g+=`<line x1="${P2}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1f1f1f"/><text x="2" y="${Y(v)+4}" fill="#8f7a55" font-size="10" font-family="IBM Plex Mono,monospace">${esc(f(v))}</text>`}
+  if(mn<0&&mx>0)g+=`<line x1="${P2}" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" stroke="#5a4a2a" stroke-dasharray="3 3"/>`;
+  if(xs.length>1){g+=`<text x="${P2}" y="${H-3}" fill="#6b5a3a" font-size="10" font-family="IBM Plex Mono,monospace">${esc(xs[0])}</text><text x="${W-8}" y="${H-3}" text-anchor="end" fill="#6b5a3a" font-size="10" font-family="IBM Plex Mono,monospace">${esc(xs[xs.length-1])}</text>`}
+  ser.forEach((s,k)=>{const p=[];s.forEach((v,i)=>{if(num(v))p.push(`${X(i).toFixed(1)},${Y(v).toFixed(1)}`)});
+   if(p.length>1)g+=`<polyline fill="none" stroke="${COL[k%6]}" stroke-width="1.6" stroke-linejoin="round" points="${p.join(" ")}"/>`;else if(p.length){const q=p[0].split(",");g+=`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${COL[k%6]}"/>`}});
+  if(hi!=null){g+=`<line x1="${X(hi)}" x2="${X(hi)}" y1="6" y2="${H-18}" stroke="#ffa028" stroke-dasharray="2 3"/>`;ser.forEach((s,k)=>{if(num(s[hi]))g+=`<rect x="${X(hi)-2.5}" y="${Y(s[hi])-2.5}" width="5" height="5" fill="${COL[k%6]}"/>`})}
+  el.innerHTML=g+"</svg>"}
+ function leg(){const f=draw.f||(v=>v);keysEl.innerHTML=(hi!=null&&xs[hi]!=null?`<span class="xt">${esc(xs[hi])}</span>`:"")+nm.map((t,k)=>`<span><b style="background:${COL[k%6]}"></b>${esc(t)}${hi!=null&&num(ser[k][hi])?` <em>${esc(f(ser[k][hi]))}</em>`:""}</span>`).join("")}
+ el.addEventListener("pointermove",e=>{const W=el.clientWidth,n=Math.max(0,...ser.map(s=>s.length));if(n<2)return;const r=el.getBoundingClientRect();hi=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-P2)/(W-P2-8)*(n-1))));draw();leg()});
+ el.addEventListener("pointerleave",()=>{hi=null;draw();leg()});
+ new ResizeObserver(draw).observe(el);
+ return{set(s,n,x){ser=s;nm=n;xs=x||[];hi=null;draw();leg()}}}
+const ch={fl:mkChart($("cFl"),$("kFl")),sh:mkChart($("cSh"),$("kSh")),ch:mkChart($("cCh"),$("kCh")),pa:mkChart($("cPa"),$("kPa")),cr:mkChart($("cCr"),$("kCr"),"%"),hlp:mkChart($("cHlp"),$("kHlp")),mm:mkChart($("cMm"),$("kMm"),"%")};
+const cls=s=>/FAIL|^NO\b|NOT RUN/.test(s)?"fail":/RUN|PAPER|WAIT|REPORT|BENCH|COLLECT/.test(s)?"run":"col";
+const safeUrl=u=>/^https:\/\//i.test(String(u))?String(u):"";
+
+/* ---------- clocks and status ---------- */
+const tf=z=>new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+const fU=tf("UTC"),fN=tf("America/New_York"),fP=tf("Europe/Prague");
+let snapAt=0;
+function tick(){const d=new Date();$("cU").textContent=fU.format(d);$("cN").textContent=fN.format(d).slice(0,5);$("cP").textContent=fP.format(d).slice(0,5);
+ if(snapAt){const age=Date.now()/1000-snapAt,stale=age>3600;$("dot").className="dot"+(stale?" stale":" live");$("upd").textContent=(stale?"STALE ":"SNAPSHOT ")+ago(snapAt).toUpperCase()+" OLD"}}
+setInterval(tick,1000);tick();
+
+/* ---------- data ---------- */
+function ticker(items){const h=items.map(i=>`<span class="ti"><b>${esc(i[0])}</b>${i[2]?`<span class="${i[2]}">${esc(i[1])}</span>`:esc(i[1])}</span>`).join("");$("tape").innerHTML=h+h}
+function render(){
+ const news=D.news||[],nx=(D.releases||[])[0],hist=(D.paper&&D.paper.hist)||[],last=hist[hist.length-1],fs=D.flights_series||[],ss=(D.ship_series||[]).slice().sort((a,b)=>a[0]-b[0]),md=D.meme_days||[],mf=D.meme_flow||[0,0];
+ const stopped=S.filter(s=>s[2]<.5).length,world=fs.filter(r=>r[1]==="world").sort((a,b)=>a[0]-b[0]).map(r=>r[2]),stopT={};ss.forEach(r=>stopT[r[0]]=(stopT[r[0]]||0)+r[3]);
+ /* monitor */
+ const row=(l,v,s,sp,c)=>`<tr><td class="m">${esc(l)}</td><td class="r big ${c||""}">${esc(v)}</td><td class="m w">${esc(s||"")}</td><td>${sp||""}</td></tr>`;
+ let ret=null;if(last&&num(last[1]))ret=last[1]/1e4-1;
+ $("mon").innerHTML=row("PLANES",fmt(P.length),"seen now",spark(world,"#ffa028"))+row("SHIPS",fmt(S.length),stopped+" stopped",spark(Object.keys(stopT).sort().map(k=>stopT[k]),"#35d0ff"))+
+  row("MEME WALLET 24H",fmt(mf[0]),mf[1]+" wallets",spark(md.map(r=>r[1]),"#ff5fd2"))+row("NEXT US DATA",nx?nx[1].slice(5):"-",nx?nx[0].split(" (")[0]:"","")+
+  row("STOCKS TREND",ret==null?"-":pc(ret),last?"SPY hold "+(num(last[3])?pc(last[3]/1e4-1):"-"):"",spark(hist.map(r=>r[1]),"#3ddc84"),ret==null?"":ret>=0?"up":"dn");
+ /* areas */
+ const lastS={};ss.forEach(r=>lastS[r[1]]=r);
+ $("areas").innerHTML='<tr><th>Area</th><th class="r">Ships</th><th class="r">Stopped</th><th>Status</th></tr>'+Object.keys(BOX).map(k=>{const x=lastS[k],ok=x&&x[2]>0;
+  return `<tr><td><button class="btnl" data-area="${esc(k)}">${esc(NAMES[k])}</button></td><td class="r">${ok?fmt(x[2]):"-"}</td><td class="r">${ok?fmt(x[3]):"-"}</td><td class="${ok?"":"m"}">${ok?Math.round(x[3]/x[2]*100)+"% stopped":"no live coverage"}</td></tr>`}).join("");
+ /* markers */
+ gP.clearLayers();gS.clearLayers();gB.clearLayers();
+ for(const p of P)L.circleMarker([p[1],p[0]],{renderer:rend,radius:1.6,stroke:false,fillOpacity:.9,fillColor:RAMP(p[2])}).bindPopup(()=>pop(p)).addTo(gP);
+ for(const s of S){const stp=s[2]<.5;L.circleMarker([s[1],s[0]],{renderer:rend,radius:stp?3:3.6,weight:1,color:"#000",fillOpacity:.95,fillColor:stp?"#ff5fd2":"#35d0ff"}).bindPopup(()=>`<b>${esc(s[3]||"unnamed ship")}</b><br>${esc(NAMES[s[4]]||s[4])}<br>${stp?"stopped":esc(s[2])+" knots"}`).addTo(gS)}
+ for(const [k,b] of Object.entries(BOX)){const x=lastS[k],ok=x&&x[2]>0;
+  L.rectangle(b,{color:ok?"#ffa028":"#7d7d7d",weight:1,fillOpacity:.05,dashArray:"4 4"}).bindTooltip(`${NAMES[k].toUpperCase()} ${ok?x[2]+" / "+x[3]+" STOPPED":"NO LIVE COVERAGE"}`,{permanent:true,direction:"top",className:"plabel"+(ok?"":" nc"),opacity:1}).on("click",()=>view(b)).addTo(gB)}
+ layers();
+ /* plane mix */
+ const bands=[["0 to 1 km",0,1e3],["1 to 3 km",1e3,3e3],["3 to 6 km",3e3,6e3],["6 to 9 km",6e3,9e3],["9 to 12 km",9e3,12e3],["12 km +",12e3,1e9]];
+ $("alt").innerHTML=bars(bands.map(([l,a,b])=>[l,P.filter(p=>p[2]>=a&&p[2]<b).length]));
+ const cc={};P.forEach(p=>{const c=p[5]||"unknown";cc[c]=(cc[c]||0)+1});
+ $("ctry").innerHTML=bars(Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,8));
+ /* charts */
+ const regs=["usa","europe","china","gulf","east_asia_ex_china"],ts=[...new Set(fs.map(r=>r[0]))].sort((a,b)=>a-b),fm={};fs.forEach(r=>fm[r[0]+"|"+r[1]]=r[2]);
+ ch.fl.set(regs.map(g=>ts.map(t=>fm[t+"|"+g]??null)),regs.map(g=>NAMES[g]),ts.map(tfmt));
+ const sr=[...new Set(ss.map(r=>r[1]))].filter(r=>ss.some(x=>x[1]===r&&x[2]>0)),st2=[...new Set(ss.map(r=>r[0]))].sort((a,b)=>a-b),sm={};ss.forEach(r=>sm[r[0]+"|"+r[1]]=r[3]);
+ ch.sh.set(sr.map(g=>st2.map(t=>sm[t+"|"+g]??null)),sr.map(g=>NAMES[g]||g),st2.map(tfmt));
+ const cho=D.choke||[],cn=[...new Set(cho.map(r=>r[1]))],cd=[...new Set(cho.map(r=>r[0]))].sort(),cm={};cho.forEach(r=>cm[r[0]+"|"+r[1]]=r[2]);
+ if(!cho.length)$("chn").textContent="IMF PortWatch has been returning errors. The collector retries every 6 hours and this fills when data lands.";
+ ch.ch.set(cn.map(n=>cd.map(d=>cm[d+"|"+n]??null)),cn,cd.map(String));
+ ch.pa.set([1,2,3,4,5].map(c=>hist.map(r=>r[c])),["Stocks trend","Forex trend","SPY buy and hold","Do-nothing mix","Vol-target mix"],hist.map(r=>r[0]));
+ const cp=D.crypto_paper||{},ck=Object.keys(cp);
+ ch.cr.set(ck.map(k=>cp[k].map(r=>r[1]*100)),ck,ck.length?cp[ck[0]].map(r=>dfmt(r[0]*86400)):[]);
+ if(ck.length&&ck.every(k=>cp[k].every(r=>!r[1])))$("crn").textContent="All four lines have sat in cash since 17 Nov, because BTC and ETH are below their trend lines. Flat is correct.";
+ const hp=D.hlp||[];ch.hlp.set([hp.map(r=>r[2]/1e6)],["All time profit, $ millions"],hp.map(r=>dfmt(r[0]/1000)));
+ ch.mm.set([md.map(r=>r[2]*100)],["Average result per copy"],md.map(r=>r[0]));
+ /* paper accounts */
+ if(last){const nm=["Stocks trend","Forex trend","SPY buy and hold","Do-nothing mix","Vol-target mix"];
+  $("paccs").innerHTML=nm.map((n,i)=>!num(last[i+1])?"":`<div><div class="m">${esc(n)}</div><div class="v ${last[i+1]>=1e4?"up":"dn"}">${pc(last[i+1]/1e4-1)}</div></div>`).join("")}
+ const fx=Object.entries((D.paper&&D.paper.fx)||{}).sort((a,b)=>b[1]-a[1]);
+ $("fx").innerHTML=fx.map(([c,w])=>`<div class="tb"><span class="l">${esc(c)}</span><span class="t"><i style="width:${Math.min(100,Math.abs(w)*400)}%;background:${w>0?"var(--up)":"var(--dn)"}"></i></span><span class="v" style="width:84px">${w>0?"long":"short"} ${Math.abs(w*100).toFixed(0)}%</span></div>`).join("")||'<div class="m">No positions.</div>';
+ const ma=D.meme_all||{};
+ $("mmk").innerHTML=ma.n?`<div><div class="m">Real quote copies</div><div class="v">${fmt(ma.n)}</div></div><div><div class="m">Average per copy</div><div class="v ${ma.mean>=0?"up":"dn"}">${pc(ma.mean,1)}</div></div><div><div class="m">Winners</div><div class="v">${(ma.win_share*100).toFixed(0)}%</div></div>`:"";
+ /* news and calendar */
+ $("nn").textContent=fmt(D.news_count||0)+" SAVED, LATER LINED UP WITH 1 MIN FX";
+ $("news").innerHTML=news.map(n=>{const u=safeUrl(n[3]);return `<tr><td class="m r">${esc(ago(n[2]))}</td><td class="m">${esc(n[0])}</td><td class="w">${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n[1])}</a>`:esc(n[1])}</td></tr>`}).join("");
+ const today=new Date().toISOString().slice(0,10),dd=s=>Math.round((Date.parse(s+"T00:00:00Z")-Date.parse(today+"T00:00:00Z"))/864e5);
+ $("up").innerHTML=(D.releases||[]).map(r=>{const k=dd(r[1]);return `<tr><td class="r am">${esc(r[1].slice(5))}</td><td class="w">${esc(r[0].split(" (")[0])}</td><td class="m r">${k<0?"past":k===0?"today":"in "+k+"d"}</td></tr>`}).join("")+(D.listings||[]).slice(0,3).map(l=>`<tr><td class="r m">${esc(new Date(l[1]*1000).toISOString().slice(5,10))}</td><td class="w m" colspan="2">${esc(String(l[0]).slice(0,90))}</td></tr>`).join("");
+ /* bots, tests */
+ const R=D.results||{},want=["addon","spotfwd","hlconv","fomcfwd","hlpos","paperbot","fx1m","grads","ann","hlp"];
+ $("lines").innerHTML=want.filter(x=>(R.lines||{})[x]).map(x=>{const v=R.lines[x];return `<tr><td class="w"><div>${esc(v[0])}</div><div class="m">${esc(v[2])}</div></td><td><span class="pill ${cls(String(v[1]))}">${esc(v[1])}</span></td></tr>`}).join("");
+ $("hl").innerHTML='<tr><th>Batch</th><th>Wallet</th><th class="r">Positions</th><th class="r">Closed</th><th class="r">With open</th><th>Flags</th></tr>'+(D.hl_lines||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="r">${esc(r[2])}</td><td class="r ${r[4]>=0?"up":"dn"}">${sg(r[4])}</td><td class="r ${r[5]>=0?"up":"dn"}">${sg(r[5])}</td><td class="m w">${esc(r[6])}</td></tr>`).join("");
+ $("closed").innerHTML=(R.closed||[]).map(c=>`<tr><td class="m r">${esc(c[0])}</td><td class="w"><div>${esc(c[1])}</div><div class="m">${esc(c[2])}</div></td><td><span class="pill ${/FAIL|^NO/.test(c[2])?"fail":"col"}">${/FAIL/.test(c[2])?"FAIL":/^NO/.test(c[2])?"NO":"DONE"}</span></td></tr>`).join("");
+ $("dates").innerHTML=(R.dates||[]).map(d=>`<tr><td class="m r">${esc(d[0])}</td><td class="w">${esc(d[1])}</td></tr>`).join("");
+
+ /* memecoin strategies */
+ const pcs=v=>num(v)?`<span class="${v>=0?"up":"dn"}">${pc(v,1)}</span>`:'<span class="m">-</span>';
+ const ML=D.meme_lines||{};
+ $("mlines").innerHTML='<tr><th>Line</th><th class="r">Closed</th><th class="r">Open</th><th class="r">Last 7 d</th><th class="r">Paper</th><th class="r">Model</th><th class="r">Real quote</th><th class="r">Winners</th></tr>'+Object.values(ML).map(r=>`<tr><td>${esc(r.label)}</td><td class="r">${fmt(r.n||0)}</td><td class="r">${esc(r.open)}</td><td class="r">${esc(r.n7)}</td><td class="r">${pcs(r.gross)}</td><td class="r">${pcs(r.model)}</td><td class="r">${pcs(r.real)} <span class="m">(${fmt(r.n_real||0)})</span></td><td class="r">${num(r.win)?(r.win*100).toFixed(0)+"%":"-"}</td></tr>`).join("");
+ $("mwal").innerHTML='<tr><th>Wallet</th><th class="r">Copies</th><th class="r">Avg result</th><th>Basis</th></tr>'+(D.meme_wallets||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="r">${fmt(r[1])}</td><td class="r">${pcs(r[2])}</td><td class="m">${r[3]>=r[1]*.5?"real quote":"model"} (${fmt(r[3])} real)</td></tr>`).join("");
+ $("mlast").innerHTML=(D.meme_last||[]).map(r=>`<tr><td class="w"><div>${esc(r[0])}</div><div class="m">${esc(/^wallet:/.test(r[1]||"")?"add-on":r[1])} | ${esc(ago(r[5]))}</div></td><td class="r">${pcs(r[3]!=null?r[3]:r[2])}<div class="m">${r[3]!=null?"real":"paper"}</div></td><td class="m">${esc(String(r[4]||"").replace(/_/g," "))}</td></tr>`).join("");
+ const MR=D.meme_running||{};
+ $("mrun").innerHTML=Object.values(MR).map(v=>`<tr><td class="w"><div>${esc(v[0])}</div><div class="m">${esc(v[2])}</div></td><td><span class="pill ${cls(String(v[1]))}">${esc(String(v[1]).split(" (")[0])}</span></td></tr>`).join("");
+ $("mtest").innerHTML=(D.meme_tests||[]).map(c=>`<tr><td class="m r">${esc(c[0])}</td><td class="w"><div>${esc(c[1])}</div><div class="m">${esc(c[2])}</div></td><td><span class="pill ${/FAIL|^NO/.test(c[2])?"fail":"col"}">${/FAIL/.test(c[2])?"FAIL":/^NO/.test(c[2])?"NO":"DONE"}</span></td></tr>`).join("");
+ /* tape */
+ const T=[["PLANES",fmt(P.length)],["SHIPS",fmt(S.length)],["STOPPED",fmt(stopped)]];
+ if(last)[["STOCKS TREND",1],["FOREX TREND",2],["SPY HOLD",3]].forEach(([n,i])=>{if(num(last[i]))T.push([n,pc(last[i]/1e4-1),last[i]>=1e4?"u":"d"])});
+ if(ma.n)T.push(["MEME COPIES",pc(ma.mean,1),ma.mean>=0?"u":"d"]);
+ if(nx)T.push(["NEXT DATA",nx[0].split(" (")[0].toUpperCase()+" "+nx[1].slice(5)]);
+ news.slice(0,8).forEach(n=>T.push([String(n[0]).toUpperCase().replace(/_/g," "),String(n[1]).slice(0,110)]));
+ ticker(T);
+}
+let busy=false;
+async function load(){
+ if(busy)return;busy=true;
+ try{const x=await MMTAuth.fetchData();if(x.status===401){location.replace("index.html");return}if(!x.ok)throw 0;const j=x.json;
+  const pl=Array.isArray(j.planes)?j.planes.filter(p=>Array.isArray(p)&&num(p[0])&&num(p[1])&&Math.abs(p[1])<=90).slice(0,20000):[];
+  const sl=j.ships&&Array.isArray(j.ships.ships)?j.ships.ships.filter(s=>Array.isArray(s)&&num(s[0])&&num(s[1])&&Math.abs(s[1])<=90).slice(0,5000):[];
+  D=j;P=pl;S=sl;snapAt=num(j.at)?j.at:0;render();tick()}
+ catch(e){if(!D){$("upd").textContent="NO DATA YET";$("dot").className="dot stale"}else toast("REFRESH FAILED, SHOWING LAST SNAPSHOT")}
+ busy=false}
+load();setInterval(()=>{if(!document.hidden)load()},5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&snapAt&&Date.now()/1000-snapAt>600)load()});
+
+/* ---------- command line and keys ---------- */
+const logout=()=>{MMTAuth.logout();location.replace("index.html")};$("lo").addEventListener("click",logout);
+const go=id=>{const el=$(id);if(el)el.scrollIntoView({block:"start"})};
+const CMD={MAP:()=>go("p-map"),MEMES:()=>go("p-memes"),MEMECOINS:()=>go("p-memes"),WORLD:()=>go("p-world"),NEWS:()=>go("p-news"),MARKETS:()=>go("p-mkts"),MKTS:()=>go("p-mkts"),BOTS:()=>go("p-bots"),TESTS:()=>go("p-tests"),
+ PLANES:()=>setLayer("planes",!st.planes),SHIPS:()=>setLayer("ships",!st.ships),AREAS:()=>setLayer("areas",!st.areas),ARROWS:()=>setLayer("arrows",!st.arrows),EXPAND:()=>expand(true),SHRINK:()=>expand(false),REFRESH:()=>load(),LOGOUT:logout};
+const flyArea=k=>{go("p-map");view(BOX[k])};
+Object.keys(VIEWS).forEach(k=>CMD[k]=()=>{go("p-map");view(VIEWS[k])});
+Object.keys(BOX).forEach(k=>{CMD[k.toUpperCase()]=()=>flyArea(k);CMD[NAMES[k].toUpperCase().replace(/[ /]/g,"_")]=()=>flyArea(k)});
+CMD.SINGAPORE=()=>flyArea("singapore_strait");CMD.SHANGHAI=()=>flyArea("shanghai_ningbo");CMD.LA=()=>flyArea("la_long_beach");CMD.CHANNEL=()=>flyArea("english_channel");
+$("cmds").innerHTML=Object.keys(CMD).sort().map(k=>`<option value="${esc(k)}">`).join("");
+$("cmdf").addEventListener("submit",e=>{e.preventDefault();const v=$("cmd").value.trim().toUpperCase().replace(/\s+/g,"_");if(!v)return;
+ if(CMD[v]){CMD[v]();toast("OK "+v);$("cmd").value="";$("cmd").blur()}else toast("UNKNOWN COMMAND "+v.slice(0,20))});
+$("areas").addEventListener("click",e=>{const b=e.target.closest("[data-area]");if(b&&BOX[b.dataset.area])view(BOX[b.dataset.area])});
+document.addEventListener("keydown",e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;
+ if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")){if(e.key==="Escape")t.blur();return}
+ const k=e.key.toLowerCase();
+ if(k==="/"){e.preventDefault();$("cmd").focus();return}
+ const m={1:"p-map",2:"p-memes",3:"p-world",4:"p-news",5:"p-mkts",6:"p-bots",7:"p-tests"}[k];if(m){go(m);return}
+ if(k==="p")setLayer("planes",!st.planes);else if(k==="s")setLayer("ships",!st.ships);else if(k==="a")setLayer("areas",!st.areas);else if(k==="r")setLayer("arrows",!st.arrows);else if(k==="x")expand($("tBig").getAttribute("aria-pressed")!=="true");
+ else if(k==="escape")expand(false)});
+})();
+</script>
+</body>
+</html>

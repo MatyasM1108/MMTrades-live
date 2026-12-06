@@ -1,0 +1,2 @@
+# Data lives in the private Supabase bucket now, never in this repo
+data.json
