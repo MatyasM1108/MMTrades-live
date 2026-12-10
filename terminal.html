@@ -186,7 +186,7 @@ footer b{color:var(--amber2);font-weight:500}
   <div class="body"><table class="mon" id="mon"></table>
    <div class="sub">Watched areas</div>
    <table id="areas"></table>
-   <p class="note" style="margin-top:6px">Click an area to zoom. No live coverage means no volunteer receiver is listening there, it does not mean zero ships.</p>
+   <p class="note" style="margin-top:6px">Click an area to zoom. No live coverage means no volunteer receiver is listening there, it does not mean zero ships. Where we have no live feed, the IMF PortWatch satellite number is shown instead (a few days behind).</p>
   </div>
  </section>
 </div>
@@ -197,11 +197,13 @@ footer b{color:var(--amber2);font-weight:500}
  <section class="panel c6"><header><span class="n">2.4</span>Memecoin tests running<i>FORWARD</i></header><div class="body"><div class="scroll list"><table id="mrun"></table></div></div></section>
  <section class="panel c6"><header><span class="n">2.5</span>Memecoin tests closed<i>FROZEN RULES</i></header><div class="body"><div class="scroll list"><table id="mtest"></table></div></div></section>
 </div>
-<div class="view v-world v-rows2" id="v-world" data-page="world" role="tabpanel" aria-label="World" hidden>
+<div class="view v-world v-rows3" id="v-world" data-page="world" role="tabpanel" aria-label="World" hidden>
  <section class="panel c6"><header><span class="n">3.1</span>Planes by region<i>HOURLY, OPENSKY</i></header><div class="body"><p class="note">Planes OpenSky volunteers can see. Compare a region with itself, not with others.</p><div class="fig" id="cFl"></div><div class="leg" id="kFl"></div></div></section>
  <section class="panel c6"><header><span class="n">3.2</span>Ships stopped at ports<i>HOURLY, AIS</i></header><div class="body"><p class="note">Anchored or waiting each hour, a congestion sign.</p><div class="fig" id="cSh"></div><div class="leg" id="kSh"></div></div></section>
  <section class="panel c6"><header><span class="n">3.3</span>Plane mix now<i>FROM THE SNAPSHOT</i></header><div class="body"><div class="sub">By altitude</div><div id="alt"></div><div class="sub">Top origin countries</div><div id="ctry"></div></div></section>
  <section class="panel c6"><header><span class="n">3.4</span>Chokepoint transits<i>IMF PORTWATCH</i></header><div class="body"><p class="note" id="chn">Satellite tracking, a few days behind.</p><div class="fig" id="cCh"></div><div class="leg" id="kCh"></div></div></section>
+ <section class="panel c6"><header><span class="n">3.5</span>Port calls<i>IMF PORTWATCH, 7 DAY AVERAGE</i></header><div class="body"><p class="note">Ships arriving per day at ports our live feed cannot hear. Shanghai includes Yangshan. Jebel Ali and Fujairah sit next to Hormuz, Port Said at the Suez entrance.</p><div class="fig" id="cPc"></div><div class="leg" id="kPc"></div></div></section>
+ <section class="panel c6"><header><span class="n">3.6</span>Latest week vs a year ago<i>IMF PORTWATCH</i></header><div class="body"><p class="note">Average per day over the latest 7 days PortWatch has published, against the same 7 days last year. Context only, not a signal.</p><div class="scroll list"><table id="pws"></table></div></div></section>
 </div>
 <div class="view v-news " id="v-news" data-page="news" role="tabpanel" aria-label="News" hidden>
  <section class="panel c8"><header><span class="n">4.1</span>Headlines<i id="nn">FED, ECB, BOE, BBC, CNBC, COINDESK</i></header><div class="body"><div class="list"><table class="news" id="news"></table></div></div></section>
@@ -312,7 +314,7 @@ function mkChart(el,keysEl,unit){
  el.addEventListener("pointerleave",()=>{hi=null;draw();leg()});
  new ResizeObserver(draw).observe(el);
  return{set(s,n,x){ser=s;nm=n;xs=x||[];hi=null;draw();leg()}}}
-const ch={fl:mkChart($("cFl"),$("kFl")),sh:mkChart($("cSh"),$("kSh")),ch:mkChart($("cCh"),$("kCh")),pa:mkChart($("cPa"),$("kPa")),cr:mkChart($("cCr"),$("kCr"),"%"),hlp:mkChart($("cHlp"),$("kHlp")),mm:mkChart($("cMm"),$("kMm"),"%")};
+const ch={fl:mkChart($("cFl"),$("kFl")),sh:mkChart($("cSh"),$("kSh")),ch:mkChart($("cCh"),$("kCh")),pc:mkChart($("cPc"),$("kPc")),pa:mkChart($("cPa"),$("kPa")),cr:mkChart($("cCr"),$("kCr"),"%"),hlp:mkChart($("cHlp"),$("kHlp")),mm:mkChart($("cMm"),$("kMm"),"%")};
 const cls=s=>/FAIL|^NO\b|NOT RUN/.test(s)?"fail":/RUN|PAPER|WAIT|REPORT|BENCH|COLLECT/.test(s)?"run":"col";
 const safeUrl=u=>/^https:\/\//i.test(String(u))?String(u):"";
 
@@ -335,16 +337,21 @@ function render(){
  $("mon").innerHTML=row("PLANES",fmt(P.length),"seen now",spark(world,"#ffa028"))+row("SHIPS",fmt(S.length),stopped+" stopped",spark(Object.keys(stopT).sort().map(k=>stopT[k]),"#35d0ff"))+
   row("MEME WALLET 24H",fmt(mf[0]),mf[1]+" wallets",spark(md.map(r=>r[1]),"#ff5fd2"))+row("NEXT US DATA",nx?nx[1].slice(5):"-",nx?nx[0].split(" (")[0]:"","")+
   row("STOCKS TREND",ret==null?"-":pc(ret),last?"SPY hold "+(num(last[3])?pc(last[3]/1e4-1):"-"):"",spark(hist.map(r=>r[1]),"#3ddc84"),ret==null?"":ret>=0?"up":"dn");
+ /* PortWatch fallback for areas with no live receiver (satellite, days behind) */
+ const PWMAP={suez:["Suez Canal"],hormuz:["Strait of Hormuz"],shanghai_ningbo:["Shanghai","Shanghai (Yangshan)","Ningbo"],panama:["Panama Canal"],rotterdam:["Rotterdam"],singapore_strait:["Singapore"],la_long_beach:["Los Angeles-Long Beach"]};
+ const PWS={};(D.pw_sum||[]).forEach(r=>PWS[r[1]]=r);
+ const pwOf=k=>{const rs=(PWMAP[k]||[]).map(n=>PWS[n]).filter(r=>r&&num(r[3]));if(!rs.length)return null;return{v:rs.reduce((a,r)=>a+r[3],0),day:rs.map(r=>r[2]).sort()[0],kind:rs[0][0]}};
+ const pwTxt=w=>`${Math.round(w.v)}/day ${w.kind==="port"?"port calls":"transits"}, sat. to ${w.day.slice(5)}`;
  /* areas */
  const lastS={};ss.forEach(r=>lastS[r[1]]=r);
  $("areas").innerHTML='<tr><th>Area</th><th class="r">Ships</th><th class="r">Stopped</th><th>Status</th></tr>'+Object.keys(BOX).map(k=>{const x=lastS[k],ok=x&&x[2]>0;
-  return `<tr><td><button class="btnl" data-area="${esc(k)}">${esc(NAMES[k])}</button></td><td class="r">${ok?fmt(x[2]):"-"}</td><td class="r">${ok?fmt(x[3]):"-"}</td><td class="${ok?"":"m"}">${ok?Math.round(x[3]/x[2]*100)+"% stopped":"no live coverage"}</td></tr>`}).join("");
+  return `<tr><td><button class="btnl" data-area="${esc(k)}">${esc(NAMES[k])}</button></td><td class="r">${ok?fmt(x[2]):"-"}</td><td class="r">${ok?fmt(x[3]):"-"}</td><td class="${ok?"":"m"}">${ok?Math.round(x[3]/x[2]*100)+"% stopped":(pwOf(k)?esc(pwTxt(pwOf(k))):"no live coverage")}</td></tr>`}).join("");
  /* markers */
  gP.clearLayers();gS.clearLayers();gB.clearLayers();
  for(const p of P)L.circleMarker([p[1],p[0]],{renderer:rend,radius:1.6,stroke:false,fillOpacity:.9,fillColor:RAMP(p[2])}).bindPopup(()=>pop(p)).addTo(gP);
  for(const s of S){const stp=s[2]<.5;L.circleMarker([s[1],s[0]],{renderer:rend,radius:stp?3:3.6,weight:1,color:"#000",fillOpacity:.95,fillColor:stp?"#ff5fd2":"#35d0ff"}).bindPopup(()=>`<b>${esc(s[3]||"unnamed ship")}</b><br>${esc(NAMES[s[4]]||s[4])}<br>${stp?"stopped":esc(s[2])+" knots"}`).addTo(gS)}
  for(const [k,b] of Object.entries(BOX)){const x=lastS[k],ok=x&&x[2]>0;
-  L.rectangle(b,{color:ok?"#ffa028":"#7d7d7d",weight:1,fillOpacity:.05,dashArray:"4 4"}).bindTooltip(`${NAMES[k].toUpperCase()} ${ok?x[2]+" / "+x[3]+" STOPPED":"NO LIVE COVERAGE"}`,{permanent:true,direction:"top",className:"plabel"+(ok?"":" nc"),opacity:1}).on("click",()=>view(b)).addTo(gB)}
+  L.rectangle(b,{color:ok?"#ffa028":"#7d7d7d",weight:1,fillOpacity:.05,dashArray:"4 4"}).bindTooltip(`${NAMES[k].toUpperCase()} ${ok?x[2]+" / "+x[3]+" STOPPED":(pwOf(k)?esc(pwTxt(pwOf(k)).toUpperCase()):"NO LIVE COVERAGE")}`,{permanent:true,direction:"top",className:"plabel"+(ok?"":" nc"),opacity:1}).on("click",()=>view(b)).addTo(gB)}
  layers();
  /* plane mix */
  const bands=[["0 to 1 km",0,1e3],["1 to 3 km",1e3,3e3],["3 to 6 km",3e3,6e3],["6 to 9 km",6e3,9e3],["9 to 12 km",9e3,12e3],["12 km +",12e3,1e9]];
@@ -359,6 +366,14 @@ function render(){
  const cho=D.choke||[],cn=[...new Set(cho.map(r=>r[1]))],cd=[...new Set(cho.map(r=>r[0]))].sort(),cm={};cho.forEach(r=>cm[r[0]+"|"+r[1]]=r[2]);
  if(!cho.length)$("chn").textContent="IMF PortWatch has been returning errors. The collector retries every 6 hours and this fills when data lands.";
  ch.ch.set(cn.map(n=>cd.map(d=>cm[d+"|"+n]??null)),cn,cd.map(String));
+ if(cho.length)$("chn").textContent="Satellite tracking, a few days behind. Latest day: "+cd[cd.length-1]+".";
+ /* port calls, 7 day average (Shanghai = Shanghai + Yangshan) */
+ const pp=D.ports_pw||[],pn=n=>n==="Shanghai (Yangshan)"?"Shanghai":n,pm={};pp.forEach(r=>{const k=r[0]+"|"+pn(r[1]);pm[k]=(pm[k]||0)+(r[2]||0)});
+ const pd=[...new Set(pp.map(r=>r[0]))].sort(),pnames=["Shanghai","Ningbo","Jebel Ali","Fujairah","Port Said"].filter(n=>pp.some(r=>pn(r[1])===n));
+ const roll=a=>a.map((v,i)=>{const w=a.slice(Math.max(0,i-6),i+1).filter(x=>x!=null);return i<6||!w.length?null:w.reduce((s,x)=>s+x,0)/w.length});
+ ch.pc.set(pnames.map(n=>roll(pd.map(d=>pm[d+"|"+n]??0))),pnames,pd.map(String));
+ const pws=D.pw_sum||[],f1=v=>num(v)?v.toFixed(1):"-",chg=(a,b)=>num(a)&&num(b)&&b>0?a/b-1:null;
+ $("pws").innerHTML=pws.length?'<tr><th>Where</th><th>Up to</th><th class="r">Per day</th><th class="r">Year ago</th><th class="r">Change</th><th class="r">Tankers</th><th class="r">Year ago</th></tr>'+pws.map(r=>{const c=chg(r[3],r[4]);return `<tr><td>${esc(r[1])}<span class="m"> ${r[0]==="port"?"port":""}</span></td><td class="m">${esc(r[2].slice(5))}</td><td class="r">${f1(r[3])}</td><td class="r m">${f1(r[4])}</td><td class="r ${c==null?"m":c>=0?"up":"dn"}">${c==null?"-":pc(c,0)}</td><td class="r">${f1(r[5])}</td><td class="r m">${f1(r[6])}</td></tr>`}).join(""):'<tr><td class="m">Waiting for the first PortWatch download.</td></tr>';
  ch.pa.set([1,2,3,4,5].map(c=>hist.map(r=>r[c])),["Stocks trend","Forex trend","SPY buy and hold","Do-nothing mix","Vol-target mix"],hist.map(r=>r[0]));
  const cp=D.crypto_paper||{},ck=Object.keys(cp);
  ch.cr.set(ck.map(k=>cp[k].map(r=>r[1]*100)),ck,ck.length?cp[ck[0]].map(r=>dfmt(r[0]*86400)):[]);
