@@ -161,7 +161,7 @@ footer b{color:var(--amber2);font-weight:500}
   <div class="clk" aria-hidden="true"><span>UTC <b id="cU">--:--:--</b></span><span>NY <b id="cN">--:--</b></span><span>PRG <b id="cP">--:--</b></span></div>
   <div class="stat"><span class="dot" id="dot"></span><span id="upd">LOADING SNAPSHOT</span><span class="tag">PAPER ONLY</span><button class="btn" id="lo" type="button">Log out</button></div>
  </div>
- <nav class="keys" aria-label="Pages" role="tablist"><a href="#map" data-go="map" role="tab"><b>1</b>MAP</a><a href="#memes" data-go="memes" role="tab"><b>2</b>MEMECOINS</a><a href="#world" data-go="world" role="tab"><b>3</b>WORLD</a><a href="#news" data-go="news" role="tab"><b>4</b>NEWS</a><a href="#markets" data-go="markets" role="tab"><b>5</b>MARKETS</a><a href="#bots" data-go="bots" role="tab"><b>6</b>BOTS</a><a href="#tests" data-go="tests" role="tab"><b>7</b>TESTS</a><span class="msg" id="msg">1-7 pages &nbsp; [ ] prev next &nbsp; / command</span></nav>
+ <nav class="keys" aria-label="Pages" role="tablist"><a href="#map" data-go="map" role="tab"><b>1</b>MAP</a><a href="#memes" data-go="memes" role="tab"><b>2</b>MEMECOINS</a><a href="#world" data-go="world" role="tab"><b>3</b>WORLD</a><a href="#news" data-go="news" role="tab"><b>4</b>NEWS</a><a href="#markets" data-go="markets" role="tab"><b>5</b>MARKETS</a><a href="#bots" data-go="bots" role="tab"><b>6</b>BOTS</a><a href="#tests" data-go="tests" role="tab"><b>7</b>TESTS</a><a href="#models" data-go="models" role="tab"><b>8</b>AI MODELS</a><span class="msg" id="msg">1-8 pages &nbsp; [ ] prev next &nbsp; / command</span></nav>
  <div class="tape" aria-label="Ticker tape"><div class="tape-in" id="tape"></div></div>
 </div>
 
@@ -224,6 +224,12 @@ footer b{color:var(--amber2);font-weight:500}
  <section class="panel c8"><header><span class="n">7.1</span>Closed tests<i>RULES FROZEN BEFORE THE DATA</i></header><div class="body"><p class="note">Nothing has passed so far.</p><div class="list"><table id="closed"></table></div></div></section>
  <section class="panel c4"><header><span class="n">7.2</span>Next reads<i>DATES</i></header><div class="body"><table id="dates"></table></div></section>
 </div>
+<div class="view v-models v-rows2" id="v-models" data-page="models" role="tabpanel" aria-label="AI models" hidden>
+ <section class="panel c7"><header><span class="n">8.1</span>Model leaderboard<i id="flr">PAPER ONLY</i></header><div class="body"><p class="note" id="fln">No data yet.</p><div class="scroll list"><table id="fll"></table></div></div></section>
+ <section class="panel c5"><header><span class="n">8.2</span>Paper accounts<i>$1,000 PER MARKET TO START</i></header><div class="body"><div class="scroll list"><table id="fla"></table></div></div></section>
+ <section class="panel c8"><header><span class="n">8.3</span>Latest forecasts and decisions<i>NEWEST FIRST</i></header><div class="body"><div class="scroll list"><table id="fld"></table></div></div></section>
+ <section class="panel c4"><header><span class="n">8.4</span>What they say they learned<i>REWRITTEN DAILY</i></header><div class="body"><div class="list"><table id="fls"></table></div></div></section>
+</div>
 </main>
 <footer class="foot"><b>Context, not signals.</b> Public data, not complete, not live to the second. Planes are only those seen by volunteer receivers, ships come from volunteer AIS receivers, so some areas show no coverage. Data: OpenSky, aisstream, IMF PortWatch, FRED, Binance, Hyperliquid, public RSS feeds. Map tiles: Esri. Paper trading research, not financial advice.</footer>
 </div>
@@ -247,7 +253,7 @@ const RAMP=a=>{const t=Math.max(0,Math.min(1,a/12000)),m=(x,y,k)=>Math.round(x+(
 const tfmt=t=>{const d=new Date(t*1000);return String(d.getUTCDate()).padStart(2,"0")+"/"+String(d.getUTCMonth()+1).padStart(2,"0")+" "+String(d.getUTCHours()).padStart(2,"0")+"h"};
 const dfmt=t=>{const d=new Date(t*1000);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
 const ago=t=>{const m=Math.round((Date.now()/1000-t)/60);return m<1?"now":m<60?m+"m":m<2880?Math.round(m/60)+"h":Math.round(m/1440)+"d"};
-const toast=t=>{$("msg").textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>{$("msg").textContent="1-7 pages   [ ] prev next   / command"},3500)};
+const toast=t=>{$("msg").textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>{$("msg").textContent="1-8 pages   [ ] prev next   / command"},3500)};
 
 /* ---------- map ---------- */
 const map=L.map("map",{preferCanvas:true,worldCopyJump:true,minZoom:2,zoomSnap:.5}).setView([28,12],2.5);
@@ -408,6 +414,15 @@ function render(){
  const MR=D.meme_running||{};
  $("mrun").innerHTML=Object.values(MR).map(v=>`<tr><td class="w"><div>${esc(v[0])}</div><div class="m">${esc(v[2])}</div></td><td><span class="pill ${cls(String(v[1]))}">${esc(String(v[1]).split(" (")[0])}</span></td></tr>`).join("");
  $("mtest").innerHTML=(D.meme_tests||[]).map(c=>`<tr><td class="m r">${esc(c[0])}</td><td class="w"><div>${esc(c[1])}</div><div class="m">${esc(c[2])}</div></td><td><span class="pill ${/FAIL|^NO/.test(c[2])?"fail":"col"}">${/FAIL/.test(c[2])?"FAIL":/^NO/.test(c[2])?"NO":"DONE"}</span></td></tr>`).join("");
+ /* AI models: FLOW line */
+ const FL=D.flow;
+ if(FL&&FL.models){const MN={meme:"Memes",crypto:"Crypto",forex:"Forex",stocks:"Stocks"},PN={up:"up",down:"down",spike_fade:"spike, then fade",dip_recover:"dip, then recover",chop:"sideways"},sc=v=>num(v)?Math.round(v):"-",usd=(v,b)=>`<span class="${v===b?"":v>b?"up":"dn"}">$${v.toFixed(2)}</span>`;
+  $("flr").textContent="RESULT ON "+FL.read.toUpperCase();
+  $("fln").textContent="Same chart for every model. Forecast above 0 beats a simple guess from past price moves. Human-like: 50 means its feelings do not react."+(FL.models.some(m=>m.ready)?"":" Too early to name a winner.");
+  $("fll").innerHTML='<tr><th>Model</th><th class="r">Forecast</th><th class="r">Discipline</th><th class="r">Human-like</th><th class="r">Trades / decisions</th><th class="r">Paper money (from $4,000)</th></tr>'+FL.models.map(m=>`<tr><td>${esc(m.name)}</td><td class="r">${pcs(m.skill)}</td><td class="r">${sc(m.discipline)}</td><td class="r">${sc(m.human)}</td><td class="r">${esc(m.trades)} / ${esc(m.asked-m.errors)}</td><td class="r">${usd(m.total,4000)}</td></tr>`).join("");
+  $("fla").innerHTML='<tr><th>Model</th>'+Object.values(MN).map(x=>`<th class="r">${x}</th>`).join("")+'</tr>'+FL.models.map(m=>`<tr><td>${esc(m.name)}</td>${Object.keys(MN).map(k=>`<td class="r">${usd(m.accounts[k].balance,1000)}<div class="m">${esc(m.accounts[k].trades)} trades</div></td>`).join("")}</tr>`).join("");
+  $("fld").innerHTML='<tr><th>Market</th><th>Model</th><th class="r">Chance up</th><th class="r">Expected range</th><th>Likely path</th><th>Decision</th><th class="r">Result</th><th class="r">Fear / FOMO</th></tr>'+(FL.latest||[]).map(e=>e.arms.map((a,i)=>`<tr>${i?"":`<td rowspan="${e.arms.length}"><span class="am">${esc(e.sym)}</span><div class="m">${esc(MN[e.mkt])}, ${esc(ago(e.t))}</div><div class="m">${num(e.moved)?"moved "+pcs(e.moved):e.status==="void"?"void":e.status==="nofill"?"could not buy":"waiting"}</div></td>`}<td title="${esc(a.why)}">${esc(a.name)}</td>${a.error?'<td class="m" colspan="6">no answer</td>':`<td class="r">${Math.round(a.p_up*100)}%</td><td class="r">${pc(a.q[0],1)} to ${pc(a.q[2],1)}</td><td>${esc(PN[a.path])}</td><td>${a.side?`${a.side>0?"long":"short"} ${Math.round(a.size*100)}%, ${esc(a.hold)}m`:'<span class="m">passed</span>'}</td><td class="r">${a.side?(num(a.net)?pcs(a.net/a.size):"open"):"-"}</td><td class="r">${esc(a.fear??"-")} / ${esc(a.fomo??"-")}</td>`}</tr>`).join("")).join("");
+  $("fls").innerHTML=FL.models.filter(m=>m.memory).map(m=>`<tr><td class="w"><div class="am">${esc(m.name)}</div>${m.mood?`<div>${esc(m.mood)}</div>${m.lessons.map(x=>`<div class="m">${esc(x)}</div>`).join("")}`:'<div class="m">No lessons yet. Written each morning once 5 decisions in a market are settled.</div>'}</td></tr>`).join("")}
  /* tape */
  const T=[["PLANES",fmt(P.length)],["SHIPS",fmt(S.length)],["STOPPED",fmt(stopped)]];
  if(last)[["STOCKS TREND",1],["FOREX TREND",2],["SPY HOLD",3]].forEach(([n,i])=>{if(num(last[i]))T.push([n,pc(last[i]/1e4-1),last[i]>=1e4?"u":"d"])});
@@ -444,7 +459,7 @@ document.querySelectorAll(".keys [data-go]").forEach(a=>a.addEventListener("clic
 window.addEventListener("hashchange",()=>show(location.hash.slice(1),false));
 show(location.hash.slice(1)||"map",false);
 const step=d=>show(PAGES[(PAGES.indexOf(cur)+d+PAGES.length)%PAGES.length]);
-const CMD={MAP:()=>go("p-map"),MEMES:()=>go("p-memes"),MEMECOINS:()=>go("p-memes"),WORLD:()=>go("p-world"),NEWS:()=>go("p-news"),MARKETS:()=>go("p-mkts"),MKTS:()=>go("p-mkts"),BOTS:()=>go("p-bots"),NEXT:()=>step(1),PREV:()=>step(-1),TESTS:()=>go("p-tests"),
+const CMD={MAP:()=>go("p-map"),MEMES:()=>go("p-memes"),MEMECOINS:()=>go("p-memes"),WORLD:()=>go("p-world"),NEWS:()=>go("p-news"),MARKETS:()=>go("p-mkts"),MKTS:()=>go("p-mkts"),BOTS:()=>go("p-bots"),NEXT:()=>step(1),PREV:()=>step(-1),TESTS:()=>go("p-tests"),MODELS:()=>show("models"),AI:()=>show("models"),
  PLANES:()=>setLayer("planes",!st.planes),SHIPS:()=>setLayer("ships",!st.ships),AREAS:()=>setLayer("areas",!st.areas),ARROWS:()=>setLayer("arrows",!st.arrows),EXPAND:()=>expand(true),SHRINK:()=>expand(false),REFRESH:()=>load(),LOGOUT:logout};
 const flyArea=k=>{go("p-map");view(BOX[k])};
 Object.keys(VIEWS).forEach(k=>CMD[k]=()=>{go("p-map");view(VIEWS[k])});
